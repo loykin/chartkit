@@ -1,10 +1,11 @@
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useRef } from 'react'
 import type uPlot from 'uplot'
 import { ChartEmpty, ChartError, ChartLoader, DefaultChartTooltip, useChartFormatters, useChartKitDefaults } from '../core'
 import { ChartCanvas } from './components/ChartCanvas'
 import { ChartLegend } from './components/ChartLegend'
 import { useLegendState } from './hooks/useLegendState'
-import type { SelectionResult, TimeSeriesChartProps, TooltipPayload } from './types'
+import { useTooltipState } from './hooks/useTooltipState'
+import type { SelectionResult, TimeSeriesChartProps } from './types'
 import { applyTooltipPolicy } from './utils/tooltipSelection'
 
 export function TimeSeriesChart({
@@ -13,6 +14,7 @@ export function TimeSeriesChart({
   height         = 300,
   legendPosition = 'bottom',
   legendFormat   = 'list',
+  legendColumns,
   yUnit,
   yUnitDisplay,
   yMin,
@@ -62,10 +64,6 @@ export function TimeSeriesChart({
   const renderTooltipRef = useRef(renderTooltip)
   renderTooltipRef.current = renderTooltip
 
-  const [tooltipPayload, setTooltipPayload] = useState<(
-    Omit<TooltipPayload, 'items'> & { nearestItemIndex?: number }
-  ) | null>(null)
-
   const hasStackedBars = !!barStack && series.some(item => item.type === 'bars')
   const toChartSeriesIndex = useCallback(
     (index: number) => hasStackedBars ? series.length - index + 1 : index,
@@ -76,37 +74,11 @@ export function TimeSeriesChart({
     setChart(chart, toChartSeriesIndex)
   }, [setChart, toChartSeriesIndex])
 
-  const handleCursorMove = useCallback((chart: uPlot, idx: number | null) => {
-    updateValues(chart, idx)
-
-    const left = chart.cursor.left ?? -1
-    const top  = chart.cursor.top  ?? -1
-
-    if (left < 0 || idx === null) {
-      setTooltipPayload(null)
-      return
-    }
-
-    // Offset cursor position from plot area (u.over) to full wrapper (u.wrap)
-    const x         = left + (chart.over.offsetLeft ?? 0)
-    const y         = top  + (chart.over.offsetTop  ?? 0)
-    const timestamp = (chart.data[0]?.[idx] as number) ?? null
-    let nearestItemIndex: number | undefined
-    let nearestDistance = Number.POSITIVE_INFINITY
-    series.forEach((_, inputIndex) => {
-      const chartIndex = toChartSeriesIndex(inputIndex + 1)
-      if (chart.series[chartIndex]?.show === false) return
-      const value = chart.data[chartIndex]?.[idx]
-      const scale = chart.series[chartIndex]?.scale
-      if (typeof value !== 'number' || !Number.isFinite(value) || !scale) return
-      const distance = Math.abs(chart.valToPos(value, scale) - top)
-      if (distance < nearestDistance) {
-        nearestDistance = distance
-        nearestItemIndex = inputIndex
-      }
-    })
-    setTooltipPayload({ x, y, timestamp, datumIndex: idx, nearestItemIndex })
-  }, [series, toChartSeriesIndex, updateValues])
+  const tooltipPolicy = typeof tooltip === 'object' ? tooltip : {}
+  const pinnable = tooltipPolicy.pinnable ?? false
+  const {
+    tooltip: tooltipPayload, pinned, unpin, handleCursorMove, handleClick, handleDraw,
+  } = useTooltipState({ data, seriesCount: series.length, pinnable, toChartSeriesIndex, updateValues })
 
   // Bridge generic SelectionResult → time-series API
   const handleSelect = useCallback((result: SelectionResult) => {
@@ -127,12 +99,12 @@ export function TimeSeriesChart({
       items={items}
       position={legendPosition}
       format={legendFormat}
+      columns={legendColumns}
       onToggle={toggle}
       formatters={formatters}
     />
   ) : null
 
-  const tooltipPolicy = typeof tooltip === 'object' ? tooltip : {}
   const visibleTooltipItems = items.filter(item => item.visible)
   const tooltipCursor = tooltipPayload && {
     datumIndex: tooltipPayload.datumIndex,
@@ -175,47 +147,61 @@ export function TimeSeriesChart({
         {/* Custom tooltip overlay — rendered inside position:relative wrapper */}
         {tooltip !== false && tooltipPayload && (
           <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 30, overflow: 'visible' }}>
-            {renderTooltipRef.current
-              ? renderTooltipRef.current({
-                  items: selectedTooltipItems,
-                  timestamp: tooltipPayload.timestamp,
-                  datumIndex: tooltipPayload.datumIndex,
-                  x: tooltipPayload.x,
-                  y: tooltipPayload.y,
-                })
-              : (() => {
-                  const timestamp = tooltipPayload.timestamp
-                  const payload = {
-                    chartType: 'timeseries' as const,
+            {pinned && (
+              <div style={{
+                position: 'absolute', left: tooltipPayload.x, top: tooltipPayload.plotTop,
+                height: tooltipPayload.plotHeight,
+                borderLeft: '1px dashed var(--chartkit-muted-foreground, #737373)',
+              }} />
+            )}
+            {/* Zero-height wrapper: enables pointer events on the tooltip without covering the plot */}
+            <div style={{ pointerEvents: pinned ? 'auto' : 'none' }}>
+              {renderTooltipRef.current
+                ? renderTooltipRef.current({
+                    items: selectedTooltipItems,
+                    timestamp: tooltipPayload.timestamp,
+                    datumIndex: tooltipPayload.datumIndex,
                     x: tooltipPayload.x,
                     y: tooltipPayload.y,
-                    xValue: timestamp,
-                    formattedXValue: timestamp == null
-                      ? undefined
-                      : formatters.time?.(timestamp, {
-                          chartType: 'timeseries', purpose: 'tooltip', axis: 'x', locale,
-                        }) ?? new Date(timestamp * 1000).toLocaleString(locale),
-                    datumIndex: tooltipPayload.datumIndex,
-                    items: selectedTooltipItems.map(item => ({
-                      id: item.id,
-                      itemIndex: item.index - 1,
-                      label: formatters.label?.(item.label, {
-                        chartType: 'timeseries', purpose: 'tooltip', seriesLabel: item.label,
-                      }) ?? item.label,
-                      color: item.color,
-                      value: item.value,
-                      formattedValue: item.value == null
-                        ? '—'
-                        : formatters.value?.(item.value, {
-                            chartType: 'timeseries', purpose: 'tooltip',
-                            seriesLabel: item.label, unit: item.unit,
-                          }) ?? `${item.value.toLocaleString()}${item.unit ? `\u202f${item.unit}` : ''}`,
-                    })),
-                  }
-                  return renderDefaultTooltip
-                    ? renderDefaultTooltip(payload)
-                    : <DefaultChartTooltip {...payload} />
-                })()}
+                    pinned,
+                    unpin,
+                  })
+                : (() => {
+                    const timestamp = tooltipPayload.timestamp
+                    const payload = {
+                      chartType: 'timeseries' as const,
+                      x: tooltipPayload.x,
+                      y: tooltipPayload.y,
+                      xValue: timestamp,
+                      formattedXValue: timestamp == null
+                        ? undefined
+                        : formatters.time?.(timestamp, {
+                            chartType: 'timeseries', purpose: 'tooltip', axis: 'x', locale,
+                          }) ?? new Date(timestamp * 1000).toLocaleString(locale),
+                      datumIndex: tooltipPayload.datumIndex,
+                      pinned,
+                      unpin,
+                      items: selectedTooltipItems.map(item => ({
+                        id: item.id,
+                        itemIndex: item.index - 1,
+                        label: formatters.label?.(item.label, {
+                          chartType: 'timeseries', purpose: 'tooltip', seriesLabel: item.label,
+                        }) ?? item.label,
+                        color: item.color,
+                        value: item.value,
+                        formattedValue: item.value == null
+                          ? '—'
+                          : formatters.value?.(item.value, {
+                              chartType: 'timeseries', purpose: 'tooltip',
+                              seriesLabel: item.label, unit: item.unit,
+                            }) ?? `${item.value.toLocaleString()}${item.unit ? `\u202f${item.unit}` : ''}`,
+                      })),
+                    }
+                    return renderDefaultTooltip
+                      ? renderDefaultTooltip(payload)
+                      : <DefaultChartTooltip {...payload} />
+                  })()}
+            </div>
           </div>
         )}
 
@@ -247,6 +233,8 @@ export function TimeSeriesChart({
           onSelect={handleSelect}
           onReady={handleReady}
           onCursorMove={handleCursorMove}
+          onPlotClick={pinnable ? handleClick : undefined}
+          onDraw={pinnable ? handleDraw : undefined}
           onSeriesVisibilityChange={setSeriesVisibility}
           onMarkerClick={onMarkerClick}
           onRegionClick={onRegionClick}

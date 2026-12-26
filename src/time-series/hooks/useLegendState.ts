@@ -8,6 +8,7 @@ export interface SeriesStats {
   max:  number | null
   avg:  number | null
   last: number | null
+  total: number | null
 }
 
 export interface LegendItem {
@@ -21,14 +22,18 @@ export interface LegendItem {
   stats:   SeriesStats
 }
 
+const EMPTY_STATS: SeriesStats = { min: null, max: null, avg: null, last: null, total: null }
+
 function computeStats(values: readonly (number | null | undefined)[]): SeriesStats {
   const valid = values.filter((v): v is number => v != null)
-  if (valid.length === 0) return { min: null, max: null, avg: null, last: null }
+  if (valid.length === 0) return EMPTY_STATS
+  const total = valid.reduce((a, b) => a + b, 0)
   return {
     min:  Math.min(...valid),
     max:  Math.max(...valid),
-    avg:  valid.reduce((a, b) => a + b, 0) / valid.length,
+    avg:  total / valid.length,
     last: [...values].reverse().find((v): v is number => v != null) ?? null,
+    total,
   }
 }
 
@@ -90,7 +95,7 @@ export function useLegendState(
     unit:    s.unit,
     visible: visibility[i] ?? true,
     value:   values[i] ?? null,
-    stats:   stats[i] ?? { min: null, max: null, avg: null, last: null },
+    stats:   stats[i] ?? EMPTY_STATS,
   }))
 
   const setChart = useCallback((chart: uPlot, toChartSeriesIndex = (index: number) => index) => {

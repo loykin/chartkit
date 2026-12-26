@@ -54,7 +54,9 @@ src/
 - `TimeSeriesSyncConfig` — explicit time-series cursor group: `{ id, series? }`; charts are independent by default and `sync` is runtime-only
 - `TimeSeriesMarker` / `TimeSeriesRegion` — stateless Unix-second overlays; persistence and annotation CRUD remain consumer responsibilities
 - Time-series visibility is controlled with `hiddenSeriesIds` / `onHiddenSeriesIdsChange`; stable IDs survive reorder, while ID-less series retain uncontrolled index-based behavior
-- `TooltipPolicy` selects `all` or the cursor-nearest visible time-series item and applies `maxItems`; custom selection remains runtime-only
+- `TooltipPolicy` selects `all` or the cursor-nearest visible time-series item and applies `maxItems`; `pinnable` keeps the tooltip on a clicked datum, and `TooltipPayload.unpin` releases it; custom selection remains runtime-only
+- `SeriesConfig.spanGaps` — `true` connects line/area across nulls; a number is the maximum connected distance in seconds
+- `LegendColumn` — table legend statistics (`min`, `max`, `avg`, `last`, `total`) selected with `legendColumns`
 - Pie visibility uses `hiddenSliceIds` / `onHiddenSliceIdsChange`; visible percentages are recalculated from positive finite values, and slice/legend events preserve original input indices
 - `CandlestickDataPoint` — `{ time, open, high, low, close, volume? }` with Unix-second timestamps; `CandlestickChart` supports a hideable x-axis for composing synchronized price/volume panes
 - `ChartKitProvider` — optional formatter and tooltip defaults for a chart tree; per-chart props take precedence

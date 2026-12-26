@@ -11,6 +11,8 @@ describe('TooltipPayload', () => {
       datumIndex: 4,
       x: 120,
       y: 80,
+      pinned: false,
+      unpin: () => {},
     }
 
     expect(payload.datumIndex).toBe(4)

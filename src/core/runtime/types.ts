@@ -40,6 +40,10 @@ export interface ChartTooltipPayload {
   datumIndex?: number
   xValue?: number | string | null
   formattedXValue?: string
+  /** True while the tooltip is pinned and accepts pointer events. */
+  pinned?: boolean
+  /** Release a pinned tooltip. Provided by charts that support pinning. */
+  unpin?: () => void
 }
 
 export type ChartTooltipRenderer = (payload: ChartTooltipPayload) => React.ReactNode

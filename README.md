@@ -354,6 +354,7 @@ import { BarChart } from '@loykin/chartkit'
 | `onRegionClick`    | `(region) => void`         | —           | Runtime-only region activation                     |
 | `legendPosition`   | `'top'\|'bottom'\|'left'\|'right'\|'none'` | `'bottom'` | Legend placement      |
 | `legendFormat`     | `'list'\|'table'`         | `'list'`    | Legend display mode                                |
+| `legendColumns`    | `readonly LegendColumn[]` | `['min', 'max', 'avg', 'last']` | Table legend columns in order; also supports `'total'` |
 | `yUnit`            | `string`                  | —           | Primary y-axis unit                                |
 | `yUnitDisplay`     | `'label'\|'tick'`         | `'label'`   | How to show `yUnit`                                |
 | `yUnit2`           | `string`                  | —           | Secondary y-axis unit                              |
@@ -365,7 +366,7 @@ import { BarChart } from '@loykin/chartkit'
 | `onDatumClick`     | `(event: ChartDatumEvent) => void` | — | Nearest visible series datum on pointer click |
 | `onDatumHover`     | `(event: ChartDatumEvent \| null) => void` | — | Nearest visible series datum while hovering |
 | `formatters`       | `ChartFormatters`         | provider/default | Runtime-only number, time, label, and percentage overrides |
-| `tooltip`          | `boolean \| TooltipPolicy` | `true`     | Show tooltip; select `all`, `nearest`, and `maxItems` |
+| `tooltip`          | `boolean \| TooltipPolicy` | `true`     | Show tooltip; select `all`, `nearest`, `maxItems`, and `pinnable` |
 | `selectTooltipItems` | `(items, cursor) => items` | —         | Runtime-only custom item selection before rendering |
 | `barStack`         | `boolean`                 | —           | Stack bar series                                   |
 | `selectionMode`    | `'x'\|'y'\|'xy'\|'none'`  | —           | Drag selection mode                                |
@@ -373,7 +374,7 @@ import { BarChart } from '@loykin/chartkit'
 | `timeRange`        | `[number, number]`        | —           | Controlled x-axis range (Unix seconds)             |
 | `onTimeRangeChange`| `(r) => void`             | —           | Fired when x range changes                         |
 | `renderLegend`     | `(items) => ReactNode`    | —           | Custom legend renderer                             |
-| `renderTooltip`    | `(payload) => ReactNode`  | —           | Custom tooltip renderer; payload includes the original `datumIndex` |
+| `renderTooltip`    | `(payload) => ReactNode`  | —           | Custom tooltip renderer; payload includes the original `datumIndex`, `pinned`, and `unpin` |
 
 Related time-series charts can opt into uPlot cursor synchronization. Unrelated charts remain
 independent by default:
@@ -395,6 +396,26 @@ Tooltip item selection is applied before both custom and built-in renderers:
 
 `selectTooltipItems` overrides the built-in mode when application-specific filtering is needed;
 `maxItems` still applies to its result.
+
+With `pinnable`, clicking the plot keeps the tooltip on that datum and lets its content receive
+pointer events. Clicking again, pressing Escape, or calling `unpin()` releases it. A pinned tooltip
+follows its timestamp through data and range updates and is released when that timestamp is no
+longer visible:
+
+```tsx
+<TimeSeriesChart
+  tooltip={{ pinnable: true }}
+  renderTooltip={({ x, y, timestamp, pinned, unpin }) => (
+    <div style={{ position: 'absolute', left: x + 12, top: y }}>
+      {pinned && (
+        <button onClick={() => { addAnnotation(timestamp); unpin() }}>Add annotation</button>
+      )}
+    </div>
+  )}
+/>
+```
+
+`onDatumClick`, `onMarkerClick`, and `onRegionClick` still fire for the click that pins or releases.
 
 Visibility may also be controlled by stable series identity:
 
@@ -432,6 +453,7 @@ The same runtime-only contract is available on `BarChart`, `ScatterChart`, and `
 | `pointSize`   | `number`                         | `4`      | Dot radius in px                    |
 | `barWidth`    | `number`                         | `0.6`    | Bar width as fraction of x-spacing  |
 | `dash`        | `number[]`                       | —        | Dash pattern e.g. `[4, 2]`          |
+| `spanGaps`    | `boolean \| number`              | `false`  | Connect line/area across nulls; a number connects only observations at most that many seconds apart |
 | `yAxis`       | `'left'\|'right'`                | `'left'` | Which y-axis to bind                |
 
 ### `CandlestickChart`

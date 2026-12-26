@@ -5,7 +5,7 @@ import { createRoot } from 'react-dom/client'
 import type { Root } from 'react-dom/client'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type uPlot from 'uplot'
-import type { AlignedData, SeriesConfig } from '../time-series'
+import type { AlignedData, SeriesConfig, TooltipPayload } from '../time-series'
 
 const charts = vi.hoisted(() => [] as uPlot[])
 
@@ -140,5 +140,105 @@ describe('theme changes', () => {
     await settle()
     expect(charts).toHaveLength(2)
     expect((latest().axes[0].grid!.stroke as () => string)()).toBe('#123456')
+  })
+})
+
+describe('table legend columns', () => {
+  const headers = () => [...host.querySelectorAll('th')].map(cell => cell.textContent)
+  const cells = () => [...host.querySelectorAll('td')].slice(1).map(cell => cell.textContent)
+
+  it('keeps the default columns and shows total on request', async () => {
+    const { TimeSeriesChart } = modules
+    await render(<TimeSeriesChart data={lineData} series={lineSeries} legendFormat="table" />)
+    expect(headers()).toEqual(['Name', 'Min', 'Max', 'Avg', 'Last'])
+    expect(cells()).toEqual(['50', '70', '60', '70'])
+
+    await render(<TimeSeriesChart data={lineData} series={lineSeries} legendFormat="table" legendColumns={['total', 'max']} />)
+    expect(headers()).toEqual(['Name', 'Total', 'Max'])
+    expect(cells()).toEqual(['180', '70'])
+  })
+})
+
+describe('pinned tooltip', () => {
+  let payload: TooltipPayload | null = null
+  const renderTooltip = (next: TooltipPayload) => {
+    payload = next
+    return <span data-tooltip>{next.items.map(item => item.value).join()}</span>
+  }
+  const shown = () => host.querySelector('[data-tooltip]')?.textContent ?? null
+  // uPlot suppresses clicks whose pointer moved since mousedown, so send the full event sequence.
+  const send = (type: string, clientX: number, target: EventTarget = latest().over) =>
+    target.dispatchEvent(new MouseEvent(type, { bubbles: true, clientX, clientY: 5 }))
+  const xOf = (index: number) => {
+    const chart = latest()
+    return chart.valToPos(chart.data[0][index], 'x')
+  }
+  const hover = (index: number) => act(async () => { send('mousemove', xOf(index)) })
+  const click = (index: number, moveBy = 0) => act(async () => {
+    const x = xOf(index)
+    send('mousemove', x)
+    send('mousedown', x)
+    if (moveBy) send('mousemove', x + moveBy)
+    send('mouseup', x + moveBy, document)
+    send('click', x + moveBy)
+  })
+  const chartWith = (data: AlignedData, pinnable = true) => {
+    const { TimeSeriesChart } = modules
+    return <TimeSeriesChart data={data} series={lineSeries} tooltip={{ pinnable }} renderTooltip={renderTooltip} />
+  }
+
+  it('stays on the clicked datum until clicked again', async () => {
+    await render(chartWith(lineData))
+    await click(1)
+    await hover(2)
+    expect([shown(), payload?.pinned]).toEqual(['60', true])
+
+    await click(2)
+    expect([shown(), payload?.pinned]).toEqual(['70', false])
+  })
+
+  it('pins on a tap that arrives before the cursor updates', async () => {
+    await render(chartWith(lineData))
+    await act(async () => {
+      const x = xOf(1)
+      send('mousedown', x)
+      send('mouseup', x, document)
+      send('click', x)
+    })
+    expect([shown(), payload?.pinned]).toEqual(['60', true])
+  })
+
+  it('is opt-in and ignores drags', async () => {
+    await render(chartWith(lineData, false))
+    await click(1)
+    expect(payload?.pinned).toBe(false)
+
+    await render(chartWith(lineData))
+    await click(1, 20)
+    expect(payload?.pinned).toBe(false)
+  })
+
+  it('releases on Escape and through the payload', async () => {
+    await render(chartWith(lineData))
+    for (const release of [
+      () => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })),
+      () => payload!.unpin(),
+    ]) {
+      await click(1)
+      expect(payload?.pinned).toBe(true)
+      await act(async () => release())
+      expect(shown()).toBeNull()
+    }
+  })
+
+  it('follows its timestamp through data updates and releases when it is gone', async () => {
+    await render(chartWith(lineData))
+    await click(1)
+
+    await render(chartWith([[1060, 1120, 1180], [65, 70, 80]]))
+    expect([shown(), payload?.datumIndex, payload?.pinned]).toEqual(['65', 0, true])
+
+    await render(chartWith([[1120, 1180, 1240], [70, 80, 90]]))
+    expect(shown()).toBeNull()
   })
 })

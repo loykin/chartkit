@@ -29,6 +29,7 @@ export type {
   SeriesConfig,
   LegendPosition,
   LegendFormat,
+  LegendColumn,
   LegendItem,
   AlignedData,
   TooltipPayload,

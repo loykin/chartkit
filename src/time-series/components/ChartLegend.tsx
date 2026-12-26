@@ -1,11 +1,12 @@
 import type { LegendItem } from '../hooks/useLegendState'
-import type { LegendFormat, LegendPosition } from '../types'
+import type { LegendColumn, LegendFormat, LegendPosition } from '../types'
 import type { ChartFormatters } from '../../core'
 
 interface ChartLegendProps {
   items:    LegendItem[]
   position: LegendPosition
   format:   LegendFormat
+  columns?: readonly LegendColumn[]
   onToggle: (index: number) => void
   formatters: ChartFormatters
 }
@@ -25,7 +26,7 @@ function fmt(value: number | null, item: LegendItem, formatters: ChartFormatters
 
 // ─── List format ─────────────────────────────────────────────────────────────
 
-function ListLegend({ items, position, onToggle, formatters }: Omit<ChartLegendProps, 'format'>) {
+function ListLegend({ items, position, onToggle, formatters }: Omit<ChartLegendProps, 'format' | 'columns'>) {
   const isVertical = position === 'left' || position === 'right'
 
   return (
@@ -72,18 +73,22 @@ function ListLegend({ items, position, onToggle, formatters }: Omit<ChartLegendP
 
 // ─── Table format ─────────────────────────────────────────────────────────────
 
-const TABLE_COLS = ['Min', 'Max', 'Avg', 'Last'] as const
+const DEFAULT_COLUMNS: readonly LegendColumn[] = ['min', 'max', 'avg', 'last']
 
-function TableLegend({ items, onToggle, formatters }: Omit<ChartLegendProps, 'format' | 'position'>) {
+const COLUMN_LABELS: Record<LegendColumn, string> = {
+  min: 'Min', max: 'Max', avg: 'Avg', last: 'Last', total: 'Total',
+}
+
+function TableLegend({ items, columns = DEFAULT_COLUMNS, onToggle, formatters }: Omit<ChartLegendProps, 'format' | 'position'>) {
   return (
     <div style={{ overflowX: 'auto' }}>
       <table style={{ width: '100%', fontSize: '0.75rem', borderCollapse: 'collapse', userSelect: 'none' }}>
         <thead>
           <tr style={{ borderBottom: '1px solid var(--chartkit-border, #e5e7eb)', color: 'var(--chartkit-muted-foreground, #737373)' }}>
             <th style={{ padding: '4px 16px 4px 0', textAlign: 'left', fontWeight: 500 }}>Name</th>
-            {TABLE_COLS.map((col) => (
+            {columns.map((col) => (
               <th key={col} style={{ padding: '4px 8px', textAlign: 'right', fontWeight: 500, width: 80 }}>
-                {col}
+                {COLUMN_LABELS[col]}
               </th>
             ))}
           </tr>
@@ -109,27 +114,23 @@ function TableLegend({ items, onToggle, formatters }: Omit<ChartLegendProps, 'fo
                   </span>
                 </span>
               </td>
-              <td style={{ padding: '4px 8px', textAlign: 'right', fontVariantNumeric: 'tabular-nums', color: 'var(--chartkit-muted-foreground, #737373)' }}>
-                {fmt(item.stats.min, item, formatters)}
-              </td>
-              <td style={{ padding: '4px 8px', textAlign: 'right', fontVariantNumeric: 'tabular-nums', color: 'var(--chartkit-muted-foreground, #737373)' }}>
-                {fmt(item.stats.max, item, formatters)}
-              </td>
-              <td style={{ padding: '4px 8px', textAlign: 'right', fontVariantNumeric: 'tabular-nums', color: 'var(--chartkit-muted-foreground, #737373)' }}>
-                {fmt(item.stats.avg, item, formatters)}
-              </td>
-              <td style={{
-                padding:           '4px 8px',
-                textAlign:         'right',
-                fontVariantNumeric: 'tabular-nums',
-                fontWeight:        500,
-                color:             item.value != null
-                  ? 'var(--chartkit-foreground, #0a0a0a)'
-                  : 'var(--chartkit-muted-foreground, #737373)',
-              }}>
-                {/* Show cursor value while hovering, fall back to last data point */}
-                {fmt(item.value ?? item.stats.last, item, formatters)}
-              </td>
+              {columns.map((column) => {
+                const showsCursor = column === 'last' && item.value != null
+                return (
+                  <td key={column} style={{
+                    padding:            '4px 8px',
+                    textAlign:          'right',
+                    fontVariantNumeric: 'tabular-nums',
+                    fontWeight:         column === 'last' ? 500 : undefined,
+                    color:              showsCursor
+                      ? 'var(--chartkit-foreground, #0a0a0a)'
+                      : 'var(--chartkit-muted-foreground, #737373)',
+                  }}>
+                    {/* Last shows the cursor value while hovering */}
+                    {fmt(showsCursor ? item.value : item.stats[column], item, formatters)}
+                  </td>
+                )
+              })}
             </tr>
           ))}
         </tbody>
@@ -157,9 +158,9 @@ function Swatch({ color }: { color: string }) {
 
 // ─── Export ───────────────────────────────────────────────────────────────────
 
-export function ChartLegend({ items, position, format, onToggle, formatters }: ChartLegendProps) {
+export function ChartLegend({ items, position, format, columns, onToggle, formatters }: ChartLegendProps) {
   if (format === 'table') {
-    return <TableLegend items={items} onToggle={onToggle} formatters={formatters} />
+    return <TableLegend items={items} columns={columns} onToggle={onToggle} formatters={formatters} />
   }
   return <ListLegend items={items} position={position} onToggle={onToggle} formatters={formatters} />
 }

@@ -8,7 +8,7 @@ const items = [1, 2, 3].map(index => ({
   color: '#000',
   visible: true,
   value: index,
-  stats: { min: index, max: index, avg: index, last: index },
+  stats: { min: index, max: index, avg: index, last: index, total: index },
 })) satisfies LegendItem[]
 
 describe('tooltip selection policy', () => {

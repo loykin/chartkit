@@ -58,6 +58,14 @@ function generateDualData(): AlignedData {
 const DEMO_DATA = generateData()
 const DUAL_DATA = generateDualData()
 
+// One short and one long outage in the first series, to demonstrate spanGaps.
+const SHORT_GAP = { from: 30, length: 3 }
+const LONG_GAP  = { from: 70, length: 14 }
+const GAP_LIMIT_SECONDS = 5 * STEP
+const DEMO_DATA_WITH_GAPS = DEMO_DATA.map((values, index) => index !== 1 ? values : Array.from(values, (value, i) =>
+  [SHORT_GAP, LONG_GAP].some(gap => i >= gap.from && i < gap.from + gap.length) ? null : value,
+)) as AlignedData
+
 const DUAL_SERIES: SeriesConfig[] = [
   { label: 'Temperature', color: '#ef4444', unit: '°C', type: 'area', fillOpacity: 0.1, yAxis: 'left'  },
   { label: 'Humidity',    color: '#3b82f6', unit: '%',  type: 'line',                   yAxis: 'right' },
@@ -327,6 +335,9 @@ function ConfiguratorDemo() {
   const [legendPosition,  setLegendPosition ] = useState<LegendPosition>('bottom')
   const [legendFormat,    setLegendFormat   ] = useState<LegendFormat>('list')
   const [useCustomLegend, setUseCustomLegend] = useState(false)
+  const [tooltipPinnable, setTooltipPinnable] = useState(true)
+  const [showTotal,       setShowTotal      ] = useState(false)
+  const [spanGaps,        setSpanGaps       ] = useState<boolean | number>(false)
   const [tooltipMode,     setTooltipMode    ] = useState<'off' | 'custom' | 'nearest'>('off')
   const [showGrid,        setShowGrid       ] = useState(true)
   const [gridDash,        setGridDash       ] = useState<DashPreset>('solid')
@@ -361,6 +372,7 @@ function ConfiguratorDemo() {
     fillGradient: isArea ? fillGradient : undefined,
     pointShow:    (isLine || isArea) ? pointShow : undefined,
     barWidth:     isBars ? barWidth : undefined,
+    spanGaps,
   }))
 
   const gridStyle: LineStyle | false = showGrid
@@ -381,7 +393,7 @@ function ConfiguratorDemo() {
       <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
         <Card>
           <TimeSeriesChart
-            data={DEMO_DATA}
+            data={DEMO_DATA_WITH_GAPS}
             series={activeSeries}
             hiddenSeriesIds={hiddenSeriesIds}
             onHiddenSeriesIdsChange={setHiddenSeriesIds}
@@ -389,9 +401,10 @@ function ConfiguratorDemo() {
             height={height}
             legendPosition={legendPosition}
             legendFormat={legendFormat}
+            legendColumns={showTotal ? ['min', 'max', 'avg', 'last', 'total'] : undefined}
             renderLegend={useCustomLegend ? items => <CustomLegend items={items} /> : undefined}
             renderTooltip={tooltipMode === 'custom' ? payload => <CustomTooltip {...payload} /> : undefined}
-            tooltip={tooltipMode === 'off' ? false : tooltipMode === 'nearest' ? { mode: 'nearest' } : true}
+            tooltip={tooltipMode === 'off' ? false : { mode: tooltipMode === 'nearest' ? 'nearest' : 'all', pinnable: tooltipPinnable }}
             selectionMode={selectionMode}
             xShowDate={xShowDate}
             locale={locale}
@@ -458,6 +471,17 @@ function ConfiguratorDemo() {
             <Btn active={tooltipMode === 'custom'} onClick={() => setTooltipMode('custom')}>custom</Btn>
           </CtrlRow>
 
+          <CtrlRow label="Click to pin">
+            <Btn active={tooltipPinnable}  onClick={() => setTooltipPinnable(true)}>on</Btn>
+            <Btn active={!tooltipPinnable} onClick={() => setTooltipPinnable(false)}>off</Btn>
+          </CtrlRow>
+          {legendFormat === 'table' && (
+            <CtrlRow label="Total column">
+              <Btn active={showTotal}  onClick={() => setShowTotal(true)}>on</Btn>
+              <Btn active={!showTotal} onClick={() => setShowTotal(false)}>off</Btn>
+            </CtrlRow>
+          )}
+
           <SectionDivider title="Series" />
           <CtrlRow label="Visibility">
             <span style={{ fontSize: '0.75rem', color: '#6b7280' }}>
@@ -489,6 +513,13 @@ function ConfiguratorDemo() {
             <CtrlRow label="Points">
               <Btn active={pointShow}  onClick={() => setPointShow(true)}>on</Btn>
               <Btn active={!pointShow} onClick={() => setPointShow(false)}>off</Btn>
+            </CtrlRow>
+          )}
+          {(isLine || isArea) && (
+            <CtrlRow label="Span gaps">
+              <Btn active={spanGaps === false} onClick={() => setSpanGaps(false)}>off</Btn>
+              <Btn active={spanGaps === true}  onClick={() => setSpanGaps(true)}>all</Btn>
+              <Btn active={spanGaps === GAP_LIMIT_SECONDS} onClick={() => setSpanGaps(GAP_LIMIT_SECONDS)}>short only</Btn>
             </CtrlRow>
           )}
           {isBars && (

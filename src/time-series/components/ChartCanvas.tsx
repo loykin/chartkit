@@ -4,6 +4,8 @@ import { useChart, selectionPlugin, hexToRgba, makeAxisBorderPlugin, resolveAxis
 import type { SeriesConfig, SelectionMode, SelectionResult, TimeSeriesMarker, TimeSeriesRegion, TimeSeriesSyncConfig } from '../types'
 import type { AxisConfig, ChartDatumEvent, ChartFormatters, LineStyle, Threshold } from '../../core'
 import { stackSeries } from '../utils/stackSeries'
+import { resolveSpanGaps } from '../utils/spanGaps'
+import { clickPlugin } from '../plugins/clickPlugin'
 import { resolveTimeSeriesSync } from '../utils/sync'
 import { timeOverlayPlugin } from '../plugins/timeOverlayPlugin'
 import { datumEventPlugin } from '../plugins/datumEventPlugin'
@@ -36,6 +38,8 @@ interface ChartCanvasProps {
   onSelect?:     (result: SelectionResult) => void
   onReady?:      (chart: uPlot) => void
   onCursorMove?: (chart: uPlot, idx: number | null) => void
+  onPlotClick?:  (chart: uPlot, left: number, top: number) => void
+  onDraw?:       (chart: uPlot) => void
   onSeriesVisibilityChange?: (index: number, visible: boolean) => void
   onMarkerClick?: (marker: TimeSeriesMarker) => void
   onRegionClick?: (region: TimeSeriesRegion) => void
@@ -71,6 +75,8 @@ export function ChartCanvas({
   onSelect,
   onReady,
   onCursorMove,
+  onPlotClick,
+  onDraw,
   onSeriesVisibilityChange,
   onMarkerClick,
   onRegionClick,
@@ -134,6 +140,7 @@ export function ChartCanvas({
           width:  (isPoints || isBars) ? 0 : (s.width ?? 1.5),
           fill,
           dash:   s.dash,
+          ...(!isBars && !isPoints && resolveSpanGaps(s.spanGaps)),
           show:   true,
           points: isBars
             ? { show: false }
@@ -288,6 +295,8 @@ export function ChartCanvas({
           onHover: event => onDatumHoverRef.current?.(event),
         })] : []),
         selectionPlugin({ mode: selectionMode, onSelect }),
+        ...(onPlotClick ? [clickPlugin(onPlotClick)] : []),
+        ...(onDraw ? [{ hooks: { draw: [onDraw] } }] : []),
         ...(onCursorMove
           ? [{
               hooks: {
@@ -310,7 +319,7 @@ export function ChartCanvas({
           : []),
       ],
     }
-  }, [data, series, height, selectionMode, yUnit, yUnitDisplay, xShowDate, locale, syncId, syncSeries, yMin, yMax, yUnit2, y2Min, y2Max, gridStyle, axisStyle, timeRange, barStack, thresholds, markers, regions, onSelect, onCursorMove, hasSeriesVisibilityHandler, hasDatumClickHandler, hasDatumHoverHandler])
+  }, [data, series, height, selectionMode, yUnit, yUnitDisplay, xShowDate, locale, syncId, syncSeries, yMin, yMax, yUnit2, y2Min, y2Max, gridStyle, axisStyle, timeRange, barStack, thresholds, markers, regions, onSelect, onCursorMove, onPlotClick, onDraw, hasSeriesVisibilityHandler, hasDatumClickHandler, hasDatumHoverHandler])
 
   const isStacked = barStack && data.length >= 3 && series.some(s => s.type === 'bars')
   const visibilityKey = isStacked ? visibility.map(Number).join('') : ''

@@ -7,6 +7,7 @@ export type {
   AxisConfig,
   LegendPosition,
   LegendFormat,
+  LegendColumn,
   SelectionMode,
   SelectionResult,
   AlignedData,

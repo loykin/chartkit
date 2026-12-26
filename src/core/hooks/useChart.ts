@@ -50,6 +50,7 @@ export function useChart({ containerRef, getOptions, data, fillParent, preserveX
       if (height !== undefined) opts.height = height
       chart       = new uPlot(opts, dataRef.current, container as HTMLElement)
       uRef.current = chart
+      ;(container as HTMLElement).style.minHeight = ''
       onReadyRef.current?.(chart)
     }
 
@@ -79,6 +80,8 @@ export function useChart({ containerRef, getOptions, data, fillParent, preserveX
     return () => {
       ro?.disconnect()
       if (resizeFrame !== null) cancelAnimationFrame(resizeFrame)
+      // A re-create waits for the next frame; hold the height so the layout does not jump.
+      if (chart) container.style.minHeight = `${container.offsetHeight}px`
       chart?.destroy()
       uRef.current = null
     }

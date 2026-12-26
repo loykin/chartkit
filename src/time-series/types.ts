@@ -18,6 +18,9 @@ export type LegendPosition = 'top' | 'bottom' | 'left' | 'right' | 'none'
  */
 export type LegendFormat = 'list' | 'table'
 
+/** Statistic columns available in the table legend. */
+export type LegendColumn = 'min' | 'max' | 'avg' | 'last' | 'total'
+
 export interface TimeSeriesSyncConfig {
   /** Explicit synchronization group shared by related time-series charts. */
   id: string
@@ -29,6 +32,11 @@ export interface TooltipPolicy {
   mode?: 'all' | 'nearest'
   /** Maximum items after built-in or custom selection. */
   maxItems?: number
+  /**
+   * Click the plot to keep the tooltip in place and make its content interactive.
+   * Click again or press Escape to release it. Default false.
+   */
+  pinnable?: boolean
 }
 
 export interface TooltipCursor {
@@ -81,6 +89,12 @@ export interface SeriesConfig {
   barWidth?: number
   /** Dash pattern, e.g. [4, 2] for dashed lines */
   dash?: number[]
+  /**
+   * Connect line / area series across null values. A number connects only
+   * neighbouring observations at most that many seconds apart, which also breaks
+   * the line where rows are missing. Default false.
+   */
+  spanGaps?: boolean | number
   /** Which y-axis to bind this series to (default: 'left') */
   yAxis?: 'left' | 'right'
 }
@@ -97,6 +111,8 @@ export interface TimeSeriesChartProps extends BaseChartProps {
   legendPosition?: LegendPosition
   /** Legend display mode (default 'list') */
   legendFormat?: LegendFormat
+  /** Table legend columns in display order (default min, max, avg, last) */
+  legendColumns?: readonly LegendColumn[]
 
   // ── Y-axis ───────────────────────────────────────────────────────────────
   /** Unit suffix on the primary y-axis, e.g. 'ms', 'req/s' */
@@ -187,4 +203,8 @@ export interface TooltipPayload {
    * Use as `style={{ top: y }}` on an absolutely-positioned element.
    */
   y: number
+  /** True while the tooltip is pinned; its content then receives pointer events */
+  pinned: boolean
+  /** Release a pinned tooltip, e.g. after handling an action inside it */
+  unpin: () => void
 }

@@ -1,6 +1,6 @@
 import type { ChartTooltipPayload } from '../runtime'
 
-export function DefaultChartTooltip({ items, x, y, formattedXValue }: ChartTooltipPayload) {
+export function DefaultChartTooltip({ items, x, y, formattedXValue, pinned, unpin }: ChartTooltipPayload) {
   const visibleItems = items.filter(item => item.value != null)
   if (!visibleItems.length) return null
 
@@ -14,14 +14,25 @@ export function DefaultChartTooltip({ items, x, y, formattedXValue }: ChartToolt
       borderRadius:  6,
       padding:       '6px 10px',
       fontSize:      12,
-      pointerEvents: 'none',
+      pointerEvents: pinned ? 'auto' : 'none',
       boxShadow:     '0 2px 8px rgba(0,0,0,0.12)',
       whiteSpace:    'nowrap',
       zIndex:        30,
     }}>
-      {formattedXValue && (
-        <div style={{ marginBottom: 4, color: 'var(--chartkit-muted-foreground, #737373)' }}>
+      {(formattedXValue || pinned) && (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4, color: 'var(--chartkit-muted-foreground, #737373)' }}>
           {formattedXValue}
+          {pinned && unpin && (
+            <button
+              type="button"
+              className="ck-legend-btn"
+              aria-label="Unpin tooltip"
+              onClick={unpin}
+              style={{ marginLeft: 'auto', padding: '0 4px', color: 'inherit' }}
+            >
+              ×
+            </button>
+          )}
         </div>
       )}
       {visibleItems.map(item => (
