@@ -8,7 +8,13 @@ export interface TimeOverlayPluginOptions {
   regions?: readonly TimeSeriesRegion[]
   onMarkerClick?: (marker: TimeSeriesMarker) => void
   onRegionClick?: (region: TimeSeriesRegion) => void
+  /** Called for every pointer move over the plot, and with null when it leaves. */
+  onHover?: (target: TimeOverlayTarget | null) => void
 }
+
+export type TimeOverlayTarget =
+  | { kind: 'marker'; overlay: TimeSeriesMarker }
+  | { kind: 'region'; overlay: TimeSeriesRegion }
 
 export function normalizeTimeOverlays(options: TimeOverlayPluginOptions) {
   return {
@@ -29,6 +35,28 @@ export function timeOverlayPlugin(options: TimeOverlayPluginOptions): uPlot.Plug
   let pointerDown: { x: number; y: number } | null = null
   let dragged = false
 
+  const findTarget = (u: uPlot, event: MouseEvent): TimeOverlayTarget | null => {
+    const x = event.clientX - u.over.getBoundingClientRect().left
+
+    let closestMarker: TimeSeriesMarker | undefined
+    let closestDistance = Number.POSITIVE_INFINITY
+    for (const marker of markers) {
+      const distance = Math.abs(u.valToPos(marker.x, 'x') - x)
+      if (distance <= 5 && distance < closestDistance) {
+        closestMarker = marker
+        closestDistance = distance
+      }
+    }
+    if (closestMarker) return { kind: 'marker', overlay: closestMarker }
+
+    const xValue = u.posToVal(x, 'x')
+    for (let index = regions.length - 1; index >= 0; index--) {
+      const region = regions[index]
+      if (xValue >= region.xStart && xValue <= region.xEnd) return { kind: 'region', overlay: region }
+    }
+    return null
+  }
+
   const handleMouseDown = (event: MouseEvent) => {
     pointerDown = { x: event.clientX, y: event.clientY }
     dragged = false
@@ -45,32 +73,14 @@ export function timeOverlayPlugin(options: TimeOverlayPluginOptions): uPlot.Plug
       dragged = false
       return
     }
-    const rect = chart.over.getBoundingClientRect()
-    const x = event.clientX - rect.left
-
-    let closestMarker: TimeSeriesMarker | undefined
-    let closestDistance = Number.POSITIVE_INFINITY
-    for (const marker of markers) {
-      const distance = Math.abs(chart.valToPos(marker.x, 'x') - x)
-      if (distance <= 5 && distance < closestDistance) {
-        closestMarker = marker
-        closestDistance = distance
-      }
-    }
-    if (closestMarker) {
-      options.onMarkerClick?.(closestMarker)
-      return
-    }
-
-    const xValue = chart.posToVal(x, 'x')
-    for (let index = regions.length - 1; index >= 0; index--) {
-      const region = regions[index]
-      if (xValue >= region.xStart && xValue <= region.xEnd) {
-        options.onRegionClick?.(region)
-        return
-      }
-    }
+    const target = findTarget(chart, event)
+    if (target?.kind === 'marker') options.onMarkerClick?.(target.overlay)
+    else if (target) options.onRegionClick?.(target.overlay)
   }
+  const handleHover = (event: MouseEvent) => {
+    if (chart) options.onHover?.(findTarget(chart, event))
+  }
+  const handleLeave = () => options.onHover?.(null)
 
   return {
     hooks: {
@@ -80,6 +90,8 @@ export function timeOverlayPlugin(options: TimeOverlayPluginOptions): uPlot.Plug
         window.addEventListener('mousemove', handleMouseMove)
         window.addEventListener('mouseup', handleMouseUp)
         u.over.addEventListener('click', handleClick)
+        u.over.addEventListener('mousemove', handleHover)
+        u.over.addEventListener('mouseleave', handleLeave)
       },
       draw: [(u: uPlot) => {
         const { ctx, bbox } = u
@@ -133,6 +145,8 @@ export function timeOverlayPlugin(options: TimeOverlayPluginOptions): uPlot.Plug
       }],
       destroy(u: uPlot) {
         u.over.removeEventListener('click', handleClick)
+        u.over.removeEventListener('mousemove', handleHover)
+        u.over.removeEventListener('mouseleave', handleLeave)
         u.over.removeEventListener('mousedown', handleMouseDown)
         window.removeEventListener('mousemove', handleMouseMove)
         window.removeEventListener('mouseup', handleMouseUp)

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type uPlot from 'uplot'
-import { resolveDatumEvent } from './datumEventPlugin'
+import { resolveTimeSeriesDatumEvent } from './datumEvent'
 
 function chart() {
   return {
@@ -14,9 +14,9 @@ function chart() {
 
 const mouse = { clientX: 120, clientY: 82 } as MouseEvent
 
-describe('resolveDatumEvent', () => {
+describe('resolveTimeSeriesDatumEvent', () => {
   it('returns the nearest visible series with original data coordinates', () => {
-    const result = resolveDatumEvent(chart(), mouse, {
+    const result = resolveTimeSeriesDatumEvent(chart(), mouse, {
       data: [[10, 20], [1, 3], [8, 5]],
       series: [
         { id: 'cpu', label: 'CPU', color: 'blue' },
@@ -31,7 +31,7 @@ describe('resolveDatumEvent', () => {
   })
 
   it('uses input-index fallback identity and preserves stacked series mapping', () => {
-    const result = resolveDatumEvent(chart(), mouse, {
+    const result = resolveTimeSeriesDatumEvent(chart(), mouse, {
       data: [[10, 20], [1, 3], [8, 5]],
       series: [
         { label: 'CPU', color: 'blue' },

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 import uPlot from 'uplot'
-import { useChart, resolveAxisStyles, makeAxisBorderPlugin, CHART_DEFAULT_LINE_WIDTH, formatNum, resolveYBounds } from '../../core'
+import { useChart, resolveAxisStyles, makeAxisBorderPlugin, makeAxisSize, CHART_DEFAULT_LINE_WIDTH, formatNum, resolveYBounds } from '../../core'
 import type { AxisConfig, ChartFormatters, LineStyle } from '../../core'
 import { boxPlotPlugin } from '../utils/boxPlotPlugin'
 import type { BoxSeriesConfig } from '../types'
@@ -88,7 +88,7 @@ export function BoxPlotCanvas({
           }),
         },
         {
-          size:   54,
+          size:   makeAxisSize(54),
           stroke: mutedFgColor,
           ticks:  resolvedTicks,
           grid:   resolvedGrid,
@@ -118,7 +118,7 @@ export function BoxPlotCanvas({
   }, [categories])
 
   const chartRef = useChart({ containerRef, getOptions, data, fillParent: height === 'fill' })
-  useEffect(() => { chartRef.current?.redraw() }, [chartRef, formatters])
+  useEffect(() => { chartRef.current?.redraw(true, true) }, [chartRef, formatters])
 
   return null
 }

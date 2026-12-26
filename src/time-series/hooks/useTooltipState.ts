@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type uPlot from 'uplot'
 import type { AlignedData, TooltipCursor } from '../types'
+import { findNearestChartSeries } from '../utils/nearestSeries'
 
-export interface TooltipState extends TooltipCursor {
+export interface TooltipState extends Omit<TooltipCursor, 'nearestItem'> {
   nearestItemIndex?: number
   /** Plot area bounds within the chart wrapper, used to draw the pinned guide line. */
   plotTop: number
@@ -11,8 +12,8 @@ export interface TooltipState extends TooltipCursor {
 
 interface TooltipStateOptions {
   data: AlignedData
-  seriesCount: number
   pinnable: boolean
+  stacked: boolean
   toChartSeriesIndex: (index: number) => number
   updateValues: (chart: uPlot, dataIndex: number | null) => void
 }
@@ -22,22 +23,16 @@ function readTooltip(
   datumIndex: number,
   left: number,
   top: number,
-  { seriesCount, toChartSeriesIndex }: TooltipStateOptions,
+  { data, stacked, toChartSeriesIndex }: TooltipStateOptions,
 ): TooltipState {
-  let nearestItemIndex: number | undefined
-  let nearestDistance = Number.POSITIVE_INFINITY
-  for (let itemIndex = 0; itemIndex < seriesCount; itemIndex++) {
-    const chartIndex = toChartSeriesIndex(itemIndex + 1)
-    const chartSeries = chart.series[chartIndex]
-    const value = chart.data[chartIndex]?.[datumIndex]
-    if (!chartSeries?.scale || chartSeries.show === false) continue
-    if (typeof value !== 'number' || !Number.isFinite(value)) continue
-    const distance = Math.abs(chart.valToPos(value, chartSeries.scale) - top)
-    if (distance < nearestDistance) {
-      nearestDistance = distance
-      nearestItemIndex = itemIndex
-    }
-  }
+  // The stacked draw order is a reversal, so the same mapping converts in both directions.
+  const toInputSeriesIndex = (chartIndex: number) => toChartSeriesIndex(chartIndex) - 1
+  const nearestChartIndex = findNearestChartSeries(
+    chart, datumIndex, top, stacked ? { data, toInputSeriesIndex } : undefined,
+  )
+  const nearestItemIndex = nearestChartIndex === undefined
+    ? undefined
+    : toInputSeriesIndex(nearestChartIndex)
 
   return {
     // Offset from the plot area (u.over) to the full wrapper (u.wrap)
@@ -125,7 +120,7 @@ export function useTooltipState(options: TooltipStateOptions) {
     const pinnedChartIndex = current.nearestItemIndex === undefined
       ? -1
       : optionsRef.current.toChartSeriesIndex(current.nearestItemIndex + 1)
-    if (chart.series[pinnedChartIndex]?.show && chart.data[pinnedChartIndex]?.[datumIndex] != null) {
+    if (chart.series[pinnedChartIndex]?.show && data[(current.nearestItemIndex ?? -1) + 1]?.[datumIndex] != null) {
       next.nearestItemIndex = current.nearestItemIndex
     }
 

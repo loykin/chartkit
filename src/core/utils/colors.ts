@@ -1,11 +1,15 @@
-/** Convert a hex color string to rgba() with the given alpha. */
-export function hexToRgba(hex: string, alpha: number): string {
-  const clean = hex.replace('#', '')
-  const r = parseInt(clean.slice(0, 2), 16)
-  const g = parseInt(clean.slice(2, 4), 16)
-  const b = parseInt(clean.slice(4, 6), 16)
-  if (isNaN(r) || isNaN(g) || isNaN(b)) return hex
-  return `rgba(${r},${g},${b},${alpha})`
+const HEX_COLOR = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i
+
+/** Apply an alpha to any CSS color. An alpha already present in the color is multiplied. */
+export function withAlpha(color: string, alpha: number): string {
+  if (HEX_COLOR.test(color)) {
+    const digits = color.slice(1)
+    const full = digits.length === 3 ? [...digits].map(digit => digit + digit).join('') : digits
+    const [r, g, b] = [0, 2, 4].map(start => parseInt(full.slice(start, start + 2), 16))
+    return `rgba(${r},${g},${b},${alpha})`
+  }
+  if (alpha >= 1) return color
+  return `color-mix(in srgb, ${color} ${Number((alpha * 100).toFixed(2))}%, transparent)`
 }
 
 /**

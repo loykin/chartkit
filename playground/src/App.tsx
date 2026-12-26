@@ -662,6 +662,7 @@ function LinkedZoomDemo() {
             regions={DEMO_REGIONS}
             onMarkerClick={marker => setOverlayEvent(`marker: ${marker.id}`)}
             onRegionClick={region => setOverlayEvent(`region: ${region.id}`)}
+            onMarkerHover={marker => setOverlayEvent(marker ? `hover: ${marker.label ?? marker.id}` : '')}
             height={180} yUnit="%" yMin={0} yMax={100}
             legendPosition="bottom" selectionMode="x"
             timeRange={timeRange ?? undefined}

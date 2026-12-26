@@ -352,6 +352,8 @@ import { BarChart } from '@loykin/chartkit'
 | `regions`          | `readonly TimeSeriesRegion[]` | —        | Stateless Unix-second range overlays               |
 | `onMarkerClick`    | `(marker) => void`         | —           | Runtime-only marker activation                     |
 | `onRegionClick`    | `(region) => void`         | —           | Runtime-only region activation                     |
+| `onMarkerHover`    | `(marker \| null) => void` | —           | Pointer enters another marker, or leaves (`null`)  |
+| `onRegionHover`    | `(region \| null) => void` | —           | Pointer enters another region, or leaves (`null`)  |
 | `legendPosition`   | `'top'\|'bottom'\|'left'\|'right'\|'none'` | `'bottom'` | Legend placement      |
 | `legendFormat`     | `'list'\|'table'`         | `'list'`    | Legend display mode                                |
 | `legendColumns`    | `readonly LegendColumn[]` | `['min', 'max', 'avg', 'last']` | Table legend columns in order; also supports `'total'` |
@@ -395,7 +397,20 @@ Tooltip item selection is applied before both custom and built-in renderers:
 ```
 
 `selectTooltipItems` overrides the built-in mode when application-specific filtering is needed;
-`maxItems` still applies to its result.
+`maxItems` still applies to its result. The cursor argument includes `nearestItem`, so an application
+can, for example, narrow a busy tooltip to one series:
+
+```tsx
+<TimeSeriesChart
+  selectTooltipItems={(items, { nearestItem }) =>
+    items.length > 10 && nearestItem ? [nearestItem] : items}
+/>
+```
+
+The built-in tooltip stays inside the browser window and is not clipped by the chart's container.
+Custom renderers position themselves from `x` and `y`.
+
+With `barStack`, the nearest series is the one whose segment is under the pointer.
 
 With `pinnable`, clicking the plot keeps the tooltip on that datum and lets its content receive
 pointer events. Clicking again, pressing Escape, or calling `unpin()` releases it. A pinned tooltip
@@ -429,6 +444,9 @@ const [hiddenSeriesIds, setHiddenSeriesIds] = useState<string[]>([])
   onHiddenSeriesIdsChange={setHiddenSeriesIds}
 />
 ```
+
+Built-in legends scroll instead of outgrowing the chart: side legends use at most the chart height
+and half its width, and with `height="fill"` a top or bottom legend uses at most 40% of the height.
 
 Series without an `id` retain backward-compatible uncontrolled legend behavior. Controlled
 Visibility and callbacks remain local to the chart component.

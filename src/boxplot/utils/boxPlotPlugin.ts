@@ -1,5 +1,5 @@
 import type uPlot from 'uplot'
-import { hexToRgba } from '../../core'
+import { withAlpha } from '../../core'
 import type { BoxSeriesConfig } from '../types'
 
 /**
@@ -41,7 +41,7 @@ export function boxPlotPlugin(series: BoxSeriesConfig[]): uPlot.Plugin {
             const yMax = u.valToPos(stats.max,    'y', true)
 
             // ── Box (IQR) ────────────────────────────────────────────────────
-            ctx.fillStyle   = hexToRgba(s.color, 0.18)
+            ctx.fillStyle   = withAlpha(s.color, 0.18)
             ctx.strokeStyle = s.color
             ctx.lineWidth   = 1.5
             ctx.beginPath()

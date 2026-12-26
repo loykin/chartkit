@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 import uPlot from 'uplot'
-import { useChart, hexToRgba, makeAxisBorderPlugin, pointerEventPlugin, resolveAxisStyles, CHART_DEFAULT_LINE_WIDTH, formatNum } from '../../core'
+import { useChart, withAlpha, makeAxisBorderPlugin, makeAxisSize, pointerEventPlugin, resolveAxisStyles, CHART_DEFAULT_LINE_WIDTH, formatNum } from '../../core'
 import type { AxisConfig, ChartDatumEvent, ChartFormatters, LineStyle } from '../../core'
 import { resolveHistogramDatumEvent } from '../utils/datumEvent'
 
@@ -118,7 +118,7 @@ export function HistogramCanvas({
         {
           scale:  'y',
           stroke: color,
-          fill:   hexToRgba(color, fillOpacity),
+          fill:   withAlpha(color, fillOpacity),
           width:  0,
           points: { show: false },
           paths:  uPlot.paths.bars?.({ size: [1, Infinity], align: 1 }),
@@ -134,7 +134,7 @@ export function HistogramCanvas({
           grid:   resolvedGrid,
         },
         {
-          size:      54,
+          size:      makeAxisSize(54),
           labelSize: 16,
           stroke:    mutedFgColor,
           values:    yAxisValues,
@@ -160,7 +160,7 @@ export function HistogramCanvas({
   )
 
   const chartRef = useChart({ containerRef, getOptions, data, fillParent: height === 'fill' })
-  useEffect(() => { chartRef.current?.redraw() }, [chartRef, formatters])
+  useEffect(() => { chartRef.current?.redraw(true, true) }, [chartRef, formatters])
 
   return null
 }

@@ -1,14 +1,23 @@
+import { useRef } from 'react'
+import { useTooltipPosition } from '../hooks/useTooltipPosition'
 import type { ChartTooltipPayload } from '../runtime'
 
 export function DefaultChartTooltip({ items, x, y, formattedXValue, pinned, unpin }: ChartTooltipPayload) {
+  const ref = useRef<HTMLDivElement>(null)
+  useTooltipPosition(ref, x, y)
+
   const visibleItems = items.filter(item => item.value != null)
   if (!visibleItems.length) return null
 
   return (
-    <div style={{
-      position:      'absolute',
-      left:          x + 12,
-      top:           y - 8,
+    <div ref={ref} popover="manual" style={{
+      position:      'fixed',
+      inset:         '0 auto auto 0',
+      margin:        0,
+      boxSizing:     'border-box',
+      maxWidth:      '100vw',
+      maxHeight:     '100vh',
+      overflow:      'auto',
       background:    'var(--chartkit-background, #fff)',
       border:        '1px solid var(--chartkit-border, #e2e8f0)',
       borderRadius:  6,

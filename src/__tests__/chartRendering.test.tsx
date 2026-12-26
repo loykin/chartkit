@@ -208,6 +208,27 @@ describe('pinned tooltip', () => {
     expect([shown(), payload?.pinned]).toEqual(['60', true])
   })
 
+  it('tells custom item selection which visible item is nearest', async () => {
+    const { TimeSeriesChart } = modules
+    const series: SeriesConfig[] = [{ id: 'low', label: 'low', color: '#ff0000' }, { id: 'high', label: 'high', color: '#00ff00' }]
+    const chart = (hidden: string[]) => (
+      <TimeSeriesChart
+        data={[times, [1, 1, 1], [100, 100, 100]]}
+        series={series}
+        hiddenSeriesIds={hidden}
+        renderTooltip={renderTooltip}
+        selectTooltipItems={(items, { nearestItem }) => nearestItem ? [nearestItem] : items}
+      />
+    )
+    await render(chart([]))
+    await hover(1)
+    expect(payload?.items.map(item => item.id)).toEqual(['high'])
+
+    await render(chart(['high']))
+    await hover(2)
+    expect(payload?.items.map(item => item.id)).toEqual(['low'])
+  })
+
   it('is opt-in and ignores drags', async () => {
     await render(chartWith(lineData, false))
     await click(1)
@@ -240,5 +261,43 @@ describe('pinned tooltip', () => {
 
     await render(chartWith([[1120, 1180, 1240], [70, 80, 90]]))
     expect(shown()).toBeNull()
+  })
+})
+
+describe('marker and region hover', () => {
+  it('reports enter and leave once, across re-creation and removal', async () => {
+    const { TimeSeriesChart } = modules
+    const events: string[] = []
+    const element = (markers: { id: string; x: number }[]) => (
+      <TimeSeriesChart
+        data={lineData}
+        series={lineSeries}
+        markers={markers}
+        regions={[{ id: 'r', xStart: 1050, xEnd: 1120 }]}
+        onMarkerHover={marker => events.push(`marker ${marker?.id ?? null}`)}
+        onRegionHover={region => events.push(`region ${region?.id ?? null}`)}
+      />
+    )
+    const move = (time: number) => act(async () => {
+      const chart = latest()
+      chart.over.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: chart.valToPos(time, 'x') }))
+    })
+
+    await render(element([{ id: 'm', x: 1060 }]))
+    await move(1060)
+    await move(1060)
+    expect(events).toEqual(['marker m'])
+
+    await render(element([{ id: 'm', x: 1060 }]))
+    await move(1060)
+    expect(events).toEqual(['marker m'])
+
+    await move(1100)
+    expect(events.splice(0)).toEqual(['marker m', 'marker null', 'region r'])
+
+    await move(1060)
+    events.length = 0
+    await render(element([]))
+    expect(events).toEqual(['marker null'])
   })
 })

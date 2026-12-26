@@ -1,6 +1,6 @@
 import { useCallback, useRef } from 'react'
 import type uPlot from 'uplot'
-import { ChartEmpty, ChartError, ChartLoader, DefaultChartTooltip, useChartFormatters, useChartKitDefaults } from '../core'
+import { ChartEmpty, ChartError, ChartLoader, DefaultChartTooltip, legendBoxStyle, useChartFormatters, useChartKitDefaults } from '../core'
 import { ChartCanvas } from './components/ChartCanvas'
 import { ChartLegend } from './components/ChartLegend'
 import { useLegendState } from './hooks/useLegendState'
@@ -38,6 +38,8 @@ export function TimeSeriesChart({
   regions,
   onMarkerClick,
   onRegionClick,
+  onMarkerHover,
+  onRegionHover,
   renderLegend,
   renderTooltip,
   tooltip        = true,
@@ -78,7 +80,9 @@ export function TimeSeriesChart({
   const pinnable = tooltipPolicy.pinnable ?? false
   const {
     tooltip: tooltipPayload, pinned, unpin, handleCursorMove, handleClick, handleDraw,
-  } = useTooltipState({ data, seriesCount: series.length, pinnable, toChartSeriesIndex, updateValues })
+  } = useTooltipState({
+    data, pinnable, stacked: hasStackedBars, toChartSeriesIndex, updateValues,
+  })
 
   // Bridge generic SelectionResult → time-series API
   const handleSelect = useCallback((result: SelectionResult) => {
@@ -95,14 +99,16 @@ export function TimeSeriesChart({
   const isVertical   = legendPosition === 'left' || legendPosition === 'right'
 
   const legend = showLegend ? (
-    <ChartLegend
-      items={items}
-      position={legendPosition}
-      format={legendFormat}
-      columns={legendColumns}
-      onToggle={toggle}
-      formatters={formatters}
-    />
+    <div style={legendBoxStyle(isVertical ? 'side' : 'stacked', height)}>
+      <ChartLegend
+        items={items}
+        position={legendPosition}
+        format={legendFormat}
+        columns={legendColumns}
+        onToggle={toggle}
+        formatters={formatters}
+      />
+    </div>
   ) : null
 
   const visibleTooltipItems = items.filter(item => item.visible)
@@ -111,6 +117,7 @@ export function TimeSeriesChart({
     timestamp: tooltipPayload.timestamp,
     x: tooltipPayload.x,
     y: tooltipPayload.y,
+    nearestItem: visibleTooltipItems.find(item => item.index - 1 === tooltipPayload.nearestItemIndex),
   }
   const selectedTooltipItems = tooltipPayload && tooltipCursor
     ? selectTooltipItems
@@ -238,6 +245,8 @@ export function TimeSeriesChart({
           onSeriesVisibilityChange={setSeriesVisibility}
           onMarkerClick={onMarkerClick}
           onRegionClick={onRegionClick}
+          onMarkerHover={onMarkerHover}
+          onRegionHover={onRegionHover}
           onDatumClick={onDatumClick}
           onDatumHover={onDatumHover}
         />

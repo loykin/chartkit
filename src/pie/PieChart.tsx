@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { ChartEmpty, ChartError, ChartLoader, useChartFormatters, useChartKitDefaults } from '../core'
+import { ChartEmpty, ChartError, ChartLoader, legendBoxStyle, useChartFormatters, useChartKitDefaults } from '../core'
 import { PieCanvas } from './components/PieCanvas'
 import type { PieChartProps, PieSliceConfig } from './types'
 import { formatNum } from '../core'
@@ -94,9 +94,10 @@ export function PieChart({
 
   const legend = !renderLegend && legendPosition !== 'none' && (
     <div style={{
+      ...legendBoxStyle(legendPosition === 'right' ? 'side' : 'stacked', height),
       display:        'flex',
       flexDirection:  legendPosition === 'right' ? 'column' : 'row',
-      flexWrap:       'wrap',
+      flexWrap:       legendPosition === 'right' ? 'nowrap' : 'wrap',
       gap:            '6px 12px',
       padding:        legendPosition === 'right' ? '4px 0' : '8px 0 0',
       fontSize:       12,

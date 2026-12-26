@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 import uPlot from 'uplot'
 import {
-  useChart, resolveAxisStyles, makeAxisBorderPlugin,
+  useChart, resolveAxisStyles, makeAxisBorderPlugin, makeAxisSize,
   CHART_DEFAULT_LINE_WIDTH, formatNum, pointerEventPlugin,
 } from '../../core'
 import type { AxisConfig, ChartDatumEvent, ChartFormatters, LineStyle } from '../../core'
@@ -94,7 +94,7 @@ export function BarCanvas({
 
     const catAxis: uPlot.Axis = {
       space:  isH ? 20 : 40,
-      size:   isH ? 80 : 40,
+      size:   isH ? makeAxisSize(80) : 40,
       stroke: mutedFgColor,
       ticks:  { ...resolvedTicks, show: false },
       grid:   { show: false },
@@ -108,7 +108,7 @@ export function BarCanvas({
     }
 
     const valAxis: uPlot.Axis = {
-      size:   54,
+      size:   isH ? 40 : makeAxisSize(54),
       stroke: mutedFgColor,
       ticks:  resolvedTicks,
       grid:   resolvedGrid,
@@ -153,7 +153,7 @@ export function BarCanvas({
   }, [categories])
 
   const chartRef = useChart({ containerRef, getOptions, data, fillParent: height === 'fill' })
-  useEffect(() => { chartRef.current?.redraw() }, [chartRef, formatters])
+  useEffect(() => { chartRef.current?.redraw(true, true) }, [chartRef, formatters])
 
   return null
 }

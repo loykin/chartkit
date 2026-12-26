@@ -10,7 +10,7 @@ export interface HistogramProps extends BaseChartProps {
   /** Number of bins. Default: Sturges rule — ceil(log₂(n) + 1) */
   bins?: number
 
-  /** Bar color (hex, default '#3b82f6') */
+  /** Bar color (CSS color string, default '#3b82f6') */
   color?: string
 
   /** Bar fill opacity 0–1 (default 0.8) */

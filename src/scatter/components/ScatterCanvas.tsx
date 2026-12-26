@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 import uPlot from 'uplot'
-import { useChart, resolveAxisStyles, makeAxisBorderPlugin, pointerEventPlugin, CHART_DEFAULT_LINE_WIDTH, formatNum, makeYRange } from '../../core'
+import { useChart, resolveAxisStyles, makeAxisBorderPlugin, makeAxisSize, pointerEventPlugin, CHART_DEFAULT_LINE_WIDTH, formatNum, makeYRange } from '../../core'
 import type { AxisConfig, ChartDatumEvent, ChartFormatters, LineStyle } from '../../core'
 import type { ScatterSeriesConfig } from '../types'
 import { resolveScatterDatumEvent } from '../utils/datumEvent'
@@ -114,7 +114,7 @@ export function ScatterCanvas({
           )),
         },
         {
-          size:   54,
+          size:   makeAxisSize(54),
           stroke: mutedFgColor,
           ticks:  resolvedTicks,
           grid:   resolvedGrid,
@@ -157,7 +157,7 @@ export function ScatterCanvas({
   )
 
   const chartRef = useChart({ containerRef, getOptions, data, fillParent: height === 'fill' })
-  useEffect(() => { chartRef.current?.redraw() }, [chartRef, formatters])
+  useEffect(() => { chartRef.current?.redraw(true, true) }, [chartRef, formatters])
 
   return null
 }

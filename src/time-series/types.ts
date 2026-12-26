@@ -44,6 +44,8 @@ export interface TooltipCursor {
   timestamp: number | null
   x: number
   y: number
+  /** Visible item closest to the cursor at this timestamp */
+  nearestItem?: import('./hooks/useLegendState').LegendItem
 }
 
 export interface TimeSeriesMarker {
@@ -158,6 +160,10 @@ export interface TimeSeriesChartProps extends BaseChartProps {
   regions?: readonly TimeSeriesRegion[]
   onMarkerClick?: (marker: TimeSeriesMarker) => void
   onRegionClick?: (region: TimeSeriesRegion) => void
+  /** Fires when the pointer enters another marker, and with null when it leaves. */
+  onMarkerHover?: (marker: TimeSeriesMarker | null) => void
+  /** Fires when the pointer enters another region, and with null when it leaves. Markers take precedence. */
+  onRegionHover?: (region: TimeSeriesRegion | null) => void
 
   // ── Selection ────────────────────────────────────────────────────────────
   selectionMode?: SelectionMode

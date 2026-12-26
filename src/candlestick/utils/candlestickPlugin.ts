@@ -1,5 +1,5 @@
 import type uPlot from 'uplot'
-import { hexToRgba } from '../../core'
+import { withAlpha } from '../../core'
 import type { CandlestickDataPoint } from '../types'
 
 interface CandlestickPluginOptions {
@@ -60,7 +60,7 @@ export function candlestickPlugin({
               const x = u.valToPos(candle.time, 'x', true)
               const height = (volume / maxVolume) * volumePixels
               const color = candle.close >= candle.open ? upColor : downColor
-              ctx.fillStyle = hexToRgba(color, 0.22)
+              ctx.fillStyle = withAlpha(color, 0.22)
               ctx.fillRect(x - bodyWidth / 2, volumeBottom - height, bodyWidth, height)
             }
           }

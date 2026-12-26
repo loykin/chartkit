@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 import uPlot from 'uplot'
-import { useChart, selectionPlugin, hexToRgba, makeAxisBorderPlugin, resolveAxisStyles, CHART_DEFAULT_LINE_WIDTH, thresholdPlugin, makeYRange } from '../../core'
+import { useChart, selectionPlugin, withAlpha, makeAxisBorderPlugin, makeAxisSize, resolveAxisStyles, CHART_DEFAULT_LINE_WIDTH, thresholdPlugin, makeYRange, pointerEventPlugin } from '../../core'
 import type { SeriesConfig, SelectionMode, SelectionResult, TimeSeriesMarker, TimeSeriesRegion, TimeSeriesSyncConfig } from '../types'
 import type { AxisConfig, ChartDatumEvent, ChartFormatters, LineStyle, Threshold } from '../../core'
 import { stackSeries } from '../utils/stackSeries'
@@ -8,7 +8,8 @@ import { resolveSpanGaps } from '../utils/spanGaps'
 import { clickPlugin } from '../plugins/clickPlugin'
 import { resolveTimeSeriesSync } from '../utils/sync'
 import { timeOverlayPlugin } from '../plugins/timeOverlayPlugin'
-import { datumEventPlugin } from '../plugins/datumEventPlugin'
+import { useOverlayHover } from '../hooks/useOverlayHover'
+import { resolveTimeSeriesDatumEvent } from '../utils/datumEvent'
 
 interface ChartCanvasProps {
   containerRef:  React.RefObject<HTMLDivElement | null>
@@ -43,6 +44,8 @@ interface ChartCanvasProps {
   onSeriesVisibilityChange?: (index: number, visible: boolean) => void
   onMarkerClick?: (marker: TimeSeriesMarker) => void
   onRegionClick?: (region: TimeSeriesRegion) => void
+  onMarkerHover?: (marker: TimeSeriesMarker | null) => void
+  onRegionHover?: (region: TimeSeriesRegion | null) => void
   onDatumClick?: (event: ChartDatumEvent<number>) => void
   onDatumHover?: (event: ChartDatumEvent<number> | null) => void
 }
@@ -80,6 +83,8 @@ export function ChartCanvas({
   onSeriesVisibilityChange,
   onMarkerClick,
   onRegionClick,
+  onMarkerHover,
+  onRegionHover,
   onDatumClick,
   onDatumHover,
 }: ChartCanvasProps) {
@@ -92,6 +97,7 @@ export function ChartCanvas({
   const onRegionClickRef = useRef(onRegionClick)
   onMarkerClickRef.current = onMarkerClick
   onRegionClickRef.current = onRegionClick
+  const handleOverlayHover = useOverlayHover({ markers, regions, onMarkerHover, onRegionHover })
   const onDatumClickRef = useRef(onDatumClick)
   const onDatumHoverRef = useRef(onDatumHover)
   onDatumClickRef.current = onDatumClick
@@ -124,12 +130,12 @@ export function ChartCanvas({
             fill = (u: uPlot) => {
               const { ctx, bbox } = u
               const grad = ctx.createLinearGradient(0, bbox.top, 0, bbox.top + bbox.height)
-              grad.addColorStop(0, hexToRgba(s.color, opacity))
-              grad.addColorStop(1, hexToRgba(s.color, 0))
+              grad.addColorStop(0, withAlpha(s.color, opacity))
+              grad.addColorStop(1, withAlpha(s.color, 0))
               return grad
             }
           } else {
-            fill = hexToRgba(s.color, opacity)
+            fill = withAlpha(s.color, opacity)
           }
         }
 
@@ -243,7 +249,7 @@ export function ChartCanvas({
       {
         scale:     'y',
         side:      3,  // left
-        size:      yInTickMode ? 50 : 54,
+        size:      makeAxisSize(yInTickMode ? 50 : 54),
         labelSize: 16,
         label:     yInTickMode ? undefined : yUnit,
         values:    yAxisValues,
@@ -254,7 +260,7 @@ export function ChartCanvas({
       ...(hasRightAxis ? [{
         scale:     'y2',
         side:      1,  // right
-        size:      y2InTickMode ? 50 : 54,
+        size:      makeAxisSize(y2InTickMode ? 50 : 54),
         labelSize: 16,
         label:     y2InTickMode ? undefined : yUnit2,
         values:    y2AxisValues,
@@ -286,11 +292,15 @@ export function ChartCanvas({
           regions,
           onMarkerClick: marker => onMarkerClickRef.current?.(marker),
           onRegionClick: region => onRegionClickRef.current?.(region),
+          onHover: handleOverlayHover,
         })] : []),
-        ...((hasDatumClickHandler || hasDatumHoverHandler) ? [datumEventPlugin({
-          data,
-          series,
-          toInputSeriesIndex: chartIndex => isBarStack ? series.length - chartIndex : chartIndex - 1,
+        ...((hasDatumClickHandler || hasDatumHoverHandler) ? [pointerEventPlugin({
+          resolve: (chart, event) => resolveTimeSeriesDatumEvent(chart, event, {
+            data,
+            series,
+            toInputSeriesIndex: chartIndex => isBarStack ? series.length - chartIndex : chartIndex - 1,
+            stacked: isBarStack,
+          }),
           onClick: event => onDatumClickRef.current?.(event),
           onHover: event => onDatumHoverRef.current?.(event),
         })] : []),
@@ -319,7 +329,7 @@ export function ChartCanvas({
           : []),
       ],
     }
-  }, [data, series, height, selectionMode, yUnit, yUnitDisplay, xShowDate, locale, syncId, syncSeries, yMin, yMax, yUnit2, y2Min, y2Max, gridStyle, axisStyle, timeRange, barStack, thresholds, markers, regions, onSelect, onCursorMove, onPlotClick, onDraw, hasSeriesVisibilityHandler, hasDatumClickHandler, hasDatumHoverHandler])
+  }, [data, series, height, selectionMode, yUnit, yUnitDisplay, xShowDate, locale, syncId, syncSeries, yMin, yMax, yUnit2, y2Min, y2Max, gridStyle, axisStyle, timeRange, barStack, thresholds, markers, regions, handleOverlayHover, onSelect, onCursorMove, onPlotClick, onDraw, hasSeriesVisibilityHandler, hasDatumClickHandler, hasDatumHoverHandler])
 
   const isStacked = barStack && data.length >= 3 && series.some(s => s.type === 'bars')
   const visibilityKey = isStacked ? visibility.map(Number).join('') : ''
@@ -331,7 +341,7 @@ export function ChartCanvas({
   const chartRef = useChart({ containerRef, getOptions, data: resolvedData, fillParent: height === 'fill', preserveXRange: true, onReady })
 
   useEffect(() => {
-    chartRef.current?.redraw()
+    chartRef.current?.redraw(true, true)
   }, [chartRef, formatters])
 
   return null

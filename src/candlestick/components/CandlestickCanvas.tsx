@@ -7,6 +7,7 @@ import {
   resolveAxisStyles,
   selectionPlugin,
   useChart,
+  makeAxisSize,
 } from '../../core'
 import type { AxisConfig, ChartFormatters, LineStyle, SelectionMode, SelectionResult } from '../../core'
 import type { CandlestickDataPoint } from '../types'
@@ -100,7 +101,7 @@ export function CandlestickCanvas({
           }),
         },
         {
-          size: yUnit ? 72 : 60,
+          size: makeAxisSize(yUnit ? 72 : 60),
           stroke: mutedFgColor,
           ticks: resolvedTicks,
           grid: resolvedGrid,
@@ -132,7 +133,7 @@ export function CandlestickCanvas({
   ], [data])
 
   const chartRef = useChart({ containerRef, getOptions, data: alignedData, fillParent: height === 'fill' })
-  useEffect(() => { chartRef.current?.redraw() }, [chartRef, formatters])
+  useEffect(() => { chartRef.current?.redraw(true, true) }, [chartRef, formatters])
 
   return null
 }
