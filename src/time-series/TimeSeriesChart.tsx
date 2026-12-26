@@ -223,6 +223,7 @@ export function TimeSeriesChart({
           containerRef={containerRef}
           data={data}
           series={series}
+          visibility={items.map(item => item.visible)}
           height={height}
           selectionMode={selectionMode}
           yUnit={yUnit}

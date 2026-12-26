@@ -8,6 +8,8 @@ export function BoxPlotChart({
   series,
   height     = 300,
   yUnit,
+  yMin,
+  yMax,
   gridStyle,
   axisStyle,
   formatters: formatterOverrides,
@@ -36,6 +38,8 @@ export function BoxPlotChart({
         series={series}
         height={height}
         yUnit={yUnit}
+        yMin={yMin}
+        yMax={yMax}
         gridStyle={gridStyle}
         axisStyle={axisStyle}
         formatters={formatters}

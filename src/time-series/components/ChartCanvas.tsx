@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 import uPlot from 'uplot'
-import { useChart, selectionPlugin, hexToRgba, makeAxisBorderPlugin, resolveAxisStyles, CHART_DEFAULT_LINE_WIDTH, thresholdPlugin } from '../../core'
+import { useChart, selectionPlugin, hexToRgba, makeAxisBorderPlugin, resolveAxisStyles, CHART_DEFAULT_LINE_WIDTH, thresholdPlugin, makeYRange } from '../../core'
 import type { SeriesConfig, SelectionMode, SelectionResult, TimeSeriesMarker, TimeSeriesRegion, TimeSeriesSyncConfig } from '../types'
 import type { AxisConfig, ChartDatumEvent, ChartFormatters, LineStyle, Threshold } from '../../core'
+import { stackSeries } from '../utils/stackSeries'
 import { resolveTimeSeriesSync } from '../utils/sync'
 import { timeOverlayPlugin } from '../plugins/timeOverlayPlugin'
 import { datumEventPlugin } from '../plugins/datumEventPlugin'
@@ -11,6 +12,7 @@ interface ChartCanvasProps {
   containerRef:  React.RefObject<HTMLDivElement | null>
   data:          uPlot.AlignedData
   series:        SeriesConfig[]
+  visibility:    readonly boolean[]
   height:        number | 'fill'
   selectionMode: SelectionMode
   yUnit?:        string
@@ -45,6 +47,7 @@ export function ChartCanvas({
   containerRef,
   data,
   series,
+  visibility,
   height,
   selectionMode,
   yUnit,
@@ -149,10 +152,13 @@ export function ChartCanvas({
 
     const hasRightAxis = series.some(s => s.yAxis === 'right')
 
+    const hasBars = (axis: 'left' | 'right') =>
+      series.some(s => s.type === 'bars' && (s.yAxis ?? 'left') === axis)
+
     const scales: uPlot.Scales = {
       x:  timeRange ? { min: timeRange[0], max: timeRange[1] } : {},
-      y:  { min: yMin,  max: yMax  },
-      ...(hasRightAxis ? { y2: { min: y2Min, max: y2Max } } : {}),
+      y:  { range: makeYRange({ min: yMin, max: yMax, includeZero: hasBars('left') }) },
+      ...(hasRightAxis ? { y2: { range: makeYRange({ min: y2Min, max: y2Max, includeZero: hasBars('right') }) } } : {}),
     }
 
     const yInTickMode = yUnitDisplay === 'tick' && !!yUnit
@@ -306,29 +312,14 @@ export function ChartCanvas({
     }
   }, [data, series, height, selectionMode, yUnit, yUnitDisplay, xShowDate, locale, syncId, syncSeries, yMin, yMax, yUnit2, y2Min, y2Max, gridStyle, axisStyle, timeRange, barStack, thresholds, markers, regions, onSelect, onCursorMove, hasSeriesVisibilityHandler, hasDatumClickHandler, hasDatumHoverHandler])
 
-  // Bar stacking: transform data to cumulative sums, then reverse order
-  const resolvedData = useMemo<uPlot.AlignedData>(() => {
-    const hasBars = series.some(s => s.type === 'bars')
-    if (!barStack || !hasBars || data.length < 3) return data
+  const isStacked = barStack && data.length >= 3 && series.some(s => s.type === 'bars')
+  const visibilityKey = isStacked ? visibility.map(Number).join('') : ''
+  const resolvedData = useMemo<uPlot.AlignedData>(
+    () => isStacked ? stackSeries(data, [...visibilityKey].map(flag => flag === '1')) : data,
+    [data, isStacked, visibilityKey],
+  )
 
-    const timestamps = data[0]
-    const arrays     = data.slice(1) as (number | null)[][]
-
-    const cumulative = arrays.map((_, idx) =>
-      (timestamps as number[]).map((__, i) => {
-        let sum = 0
-        for (let k = 0; k <= idx; k++) {
-          const v = arrays[k][i]
-          if (v != null) sum += v
-        }
-        return sum
-      })
-    )
-
-    return [data[0], ...cumulative.reverse()] as uPlot.AlignedData
-  }, [data, barStack, series])
-
-  const chartRef = useChart({ containerRef, getOptions, data: resolvedData, fillParent: height === 'fill', onReady })
+  const chartRef = useChart({ containerRef, getOptions, data: resolvedData, fillParent: height === 'fill', preserveXRange: true, onReady })
 
   useEffect(() => {
     chartRef.current?.redraw()

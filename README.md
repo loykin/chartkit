@@ -53,6 +53,10 @@ The library uses CSS variables. Override them to match your design system:
 }
 ```
 
+Set the variables on the document root. Canvas charts redraw automatically when a resolved value
+changes, whether through a class, `data-theme`, an inline style, a stylesheet, or
+`prefers-color-scheme`.
+
 ### Runtime formatter and tooltip defaults
 
 ChartKit keeps default number, time, label, percentage, and tooltip rendering. Applications can
@@ -305,8 +309,8 @@ import { BarChart } from '@loykin/chartkit'
 | Prop        | Type                    | Default | Description                          |
 |-------------|-------------------------|---------|--------------------------------------|
 | `height`    | `number \| 'fill'`     | `300`   | Canvas height in px, or `'fill'` to expand to the parent container's height (parent must have explicit height) |
-| `yMin`      | `number`                | auto    | Primary y-axis minimum               |
-| `yMax`      | `number`                | auto    | Primary y-axis maximum               |
+| `yMin`      | `number`                | auto    | Primary y-axis minimum (not applied by `HeatmapChart`) |
+| `yMax`      | `number`                | auto    | Primary y-axis maximum (not applied by `HeatmapChart`) |
 | `gridStyle` | `LineStyle \| false`    | —       | Grid line style; `false` = hide      |
 | `axisStyle` | `AxisConfig \| false`   | —       | Axis border + ticks; `false` = hide  |
 | `isLoading` | `boolean`               | —       | Show loading spinner overlay         |

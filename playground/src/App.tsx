@@ -1273,8 +1273,6 @@ function ThemeDemo() {
   const [preset, setPreset] = useState<ThemePreset>('default')
   const [tokens, setTokens] = useState({ ...THEME_PRESETS.default })
 
-  // useLayoutEffect: inject before paint so charts created in the same
-  // render cycle read the updated CSS variables via getComputedStyle
   useLayoutEffect(() => {
     const style = document.createElement('style')
     style.id = 'chartkit-theme-preview'
@@ -1282,9 +1280,6 @@ function ThemeDemo() {
     document.head.appendChild(style)
     return () => document.getElementById('chartkit-theme-preview')?.remove()
   }, [tokens])
-
-  // Force uPlot to recreate when tokens change so it re-reads CSS variables
-  const themeKey = Object.values(tokens).join(',')
 
   function applyPreset(key: ThemePreset) {
     setPreset(key)
@@ -1323,7 +1318,6 @@ function ThemeDemo() {
           }}>
             <SectionHeader>border · tick labels · grid lines</SectionHeader>
             <TimeSeriesChart
-              key={themeKey}
               data={cpuData} series={cpuSeries}
               height={180} yUnit="%" legendPosition="bottom" selectionMode="none"
             />
@@ -1337,7 +1331,6 @@ function ThemeDemo() {
             }}>
               <SectionHeader>foreground · muted-foreground · destructive</SectionHeader>
               <StatChart
-                key={themeKey}
                 value={94.2} unit="%" label="CPU Usage"
                 previousValue={78.5}
                 sparkline={STAT_SPARKLINE}
@@ -1352,7 +1345,6 @@ function ThemeDemo() {
             }}>
               <SectionHeader>destructive (error state)</SectionHeader>
               <TimeSeriesChart
-                key={themeKey}
                 data={cpuData} series={cpuSeries} height={120}
                 error={new Error('Failed to fetch: connection timeout')}
               />

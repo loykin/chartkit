@@ -8,6 +8,8 @@ export function ScatterChart({
   height     = 300,
   xUnit,
   yUnit,
+  yMin,
+  yMax,
   gridStyle,
   axisStyle,
   formatters: formatterOverrides,
@@ -39,6 +41,8 @@ export function ScatterChart({
         height={height}
         xUnit={xUnit}
         yUnit={yUnit}
+        yMin={yMin}
+        yMax={yMax}
         gridStyle={gridStyle}
         axisStyle={axisStyle}
         formatters={formatters}

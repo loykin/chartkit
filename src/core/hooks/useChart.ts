@@ -1,11 +1,14 @@
 import { useEffect, useRef } from 'react'
 import uPlot from 'uplot'
+import { useThemeVersion } from './useThemeVersion'
 
 interface UseChartOptions {
   containerRef: React.RefObject<HTMLDivElement | null>
   getOptions:   () => uPlot.Options
   data:         uPlot.AlignedData
   fillParent?:  boolean
+  /** Keep the current x range when data changes without a chart re-create */
+  preserveXRange?: boolean
   /** Called once after the chart is created */
   onReady?:     (chart: uPlot) => void
 }
@@ -15,13 +18,15 @@ interface UseChartOptions {
  *
  * - Creates the chart after mount (ResizeObserver determines initial width).
  * - Calls `uplot.setData()` when data changes (avoids full re-create).
- * - Re-creates the chart when options change (size, series config, plugins).
+ * - Re-creates the chart when options change (size, series config, plugins)
+ *   or when a theme token changes.
  * - Destroys the chart on unmount.
  */
-export function useChart({ containerRef, getOptions, data, fillParent, onReady }: UseChartOptions) {
+export function useChart({ containerRef, getOptions, data, fillParent, preserveXRange = false, onReady }: UseChartOptions) {
   const uRef        = useRef<uPlot | null>(null)
   const dataRef     = useRef(data)
   const onReadyRef  = useRef(onReady)
+  const themeVersion = useThemeVersion()
   onReadyRef.current = onReady
 
   // Keep latest data ref without triggering re-create
@@ -78,12 +83,22 @@ export function useChart({ containerRef, getOptions, data, fillParent, onReady }
       uRef.current = null
     }
     // getOptions identity changes when series/mode/height change → full re-create
-  }, [containerRef, getOptions, fillParent])
+  }, [containerRef, getOptions, fillParent, themeVersion])
 
   // Update data without re-creating the chart
   useEffect(() => {
-    uRef.current?.setData(data)
-  }, [data])
+    const chart = uRef.current
+    if (!chart || chart.data === data) return
+    const { min, max } = chart.scales.x
+    if (!preserveXRange || min == null || max == null) {
+      chart.setData(data)
+      return
+    }
+    chart.batch(() => {
+      chart.setData(data, false)
+      chart.setScale('x', { min, max })
+    })
+  }, [data, preserveXRange])
 
   return uRef
 }

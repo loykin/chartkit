@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef } from 'react'
-import { formatNum, resolveThresholdColor } from '../../core'
+import { formatNum, resolveCssVar, resolveThresholdColor, useThemeVersion } from '../../core'
 import type { ChartFormatters, Threshold } from '../../core'
 
 interface GaugeCanvasProps {
@@ -67,7 +67,7 @@ function draw(
   ctx.arc(cx, cy, outerR, degToRad(START_DEG), degToRad(START_DEG + SPAN_DEG), false)
   ctx.arc(cx, cy, innerR, degToRad(START_DEG + SPAN_DEG), degToRad(START_DEG), true)
   ctx.closePath()
-  ctx.fillStyle = 'var(--chartkit-grid, #e5e7eb)'
+  ctx.fillStyle = resolveCssVar('--chartkit-grid', '#e5e7eb')
   ctx.fill()
 
   // ── Threshold zone arcs ──────────────────────────────────────────────────
@@ -122,7 +122,7 @@ function draw(
   const scy = cy + Math.sin(degToRad(START_DEG)) * midR
   ctx.beginPath()
   ctx.arc(scx, scy, capR, 0, Math.PI * 2)
-  ctx.fillStyle = 'var(--chartkit-background, #ffffff)'
+  ctx.fillStyle = resolveCssVar('--chartkit-background', '#ffffff')
   ctx.fill()
 
   // End cap
@@ -131,7 +131,7 @@ function draw(
   const ecy = cy + Math.sin(degToRad(endDeg)) * midR
   ctx.beginPath()
   ctx.arc(ecx, ecy, capR, 0, Math.PI * 2)
-  ctx.fillStyle = 'var(--chartkit-background, #ffffff)'
+  ctx.fillStyle = resolveCssVar('--chartkit-background', '#ffffff')
   ctx.fill()
 
   // ── Value text ───────────────────────────────────────────────────────────
@@ -151,7 +151,7 @@ function draw(
   // ── Min / Max labels ─────────────────────────────────────────────────────
   const labelFSize = Math.max(9, outerR * 0.13)
   ctx.font      = `400 ${labelFSize}px system-ui, sans-serif`
-  ctx.fillStyle = 'var(--chartkit-muted-foreground, #737373)'
+  ctx.fillStyle = resolveCssVar('--chartkit-muted-foreground', '#737373')
 
   const minX = cx + Math.cos(degToRad(START_DEG)) * (outerR + 8)
   const minY = cy + Math.sin(degToRad(START_DEG)) * (outerR + 4)
@@ -173,7 +173,7 @@ function draw(
   // ── Bottom label ─────────────────────────────────────────────────────────
   if (label) {
     ctx.font         = `400 ${labelFSize}px system-ui, sans-serif`
-    ctx.fillStyle    = 'var(--chartkit-muted-foreground, #737373)'
+    ctx.fillStyle    = resolveCssVar('--chartkit-muted-foreground', '#737373')
     ctx.textAlign    = 'center'
     ctx.textBaseline = 'top'
     ctx.fillText(
@@ -198,7 +198,8 @@ export function GaugeCanvas({
     }
   }, [value, min, max, unit, label, thresholds, arcWidth, formatters])
 
-  useEffect(() => { redraw() }, [redraw])
+  const themeVersion = useThemeVersion()
+  useEffect(() => { redraw() }, [redraw, themeVersion])
 
   useEffect(() => {
     const el = wrapRef.current

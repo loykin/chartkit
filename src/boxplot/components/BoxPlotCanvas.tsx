@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 import uPlot from 'uplot'
-import { useChart, resolveAxisStyles, makeAxisBorderPlugin, CHART_DEFAULT_LINE_WIDTH, formatNum } from '../../core'
+import { useChart, resolveAxisStyles, makeAxisBorderPlugin, CHART_DEFAULT_LINE_WIDTH, formatNum, resolveYBounds } from '../../core'
 import type { AxisConfig, ChartFormatters, LineStyle } from '../../core'
 import { boxPlotPlugin } from '../utils/boxPlotPlugin'
 import type { BoxSeriesConfig } from '../types'
@@ -11,6 +11,8 @@ interface BoxPlotCanvasProps {
   series:       BoxSeriesConfig[]
   height:       number | 'fill'
   yUnit?:       string
+  yMin?:        number
+  yMax?:        number
   gridStyle?:   LineStyle | false
   axisStyle?:   AxisConfig | false
   formatters:   ChartFormatters
@@ -22,6 +24,8 @@ export function BoxPlotCanvas({
   series,
   height,
   yUnit,
+  yMin,
+  yMax,
   gridStyle,
   axisStyle,
   formatters,
@@ -29,7 +33,7 @@ export function BoxPlotCanvas({
   const formattersRef = useRef(formatters)
   formattersRef.current = formatters
   // Compute y range from all stats so uPlot scales correctly
-  const [yMin, yMax] = useMemo(() => {
+  const [autoMin, autoMax] = useMemo(() => {
     let lo = Infinity, hi = -Infinity
     for (const s of series) {
       for (const d of s.data) {
@@ -64,7 +68,7 @@ export function BoxPlotCanvas({
           range: [-0.5, n - 0.5] as [number, number],
         },
         y: {
-          range: [yMin, yMax] as [number, number],
+          range: resolveYBounds(autoMin, autoMax, yMin, yMax),
         },
       },
       axes: [
@@ -105,7 +109,7 @@ export function BoxPlotCanvas({
         makeAxisBorderPlugin(axisLineStyle, axisColor, CHART_DEFAULT_LINE_WIDTH),
       ],
     }
-  }, [categories, series, height, yUnit, yMin, yMax, gridStyle, axisStyle])
+  }, [categories, series, height, yUnit, autoMin, autoMax, yMin, yMax, gridStyle, axisStyle])
 
   // Dummy data: x indices + a single y series (values unused — plugin draws everything)
   const data = useMemo<uPlot.AlignedData>(() => {

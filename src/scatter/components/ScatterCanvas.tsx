@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 import uPlot from 'uplot'
-import { useChart, resolveAxisStyles, makeAxisBorderPlugin, pointerEventPlugin, CHART_DEFAULT_LINE_WIDTH, formatNum } from '../../core'
+import { useChart, resolveAxisStyles, makeAxisBorderPlugin, pointerEventPlugin, CHART_DEFAULT_LINE_WIDTH, formatNum, makeYRange } from '../../core'
 import type { AxisConfig, ChartDatumEvent, ChartFormatters, LineStyle } from '../../core'
 import type { ScatterSeriesConfig } from '../types'
 import { resolveScatterDatumEvent } from '../utils/datumEvent'
@@ -11,6 +11,8 @@ interface ScatterCanvasProps {
   height:       number | 'fill'
   xUnit?:       string
   yUnit?:       string
+  yMin?:        number
+  yMax?:        number
   gridStyle?:   LineStyle | false
   axisStyle?:   AxisConfig | false
   formatters:   ChartFormatters
@@ -69,6 +71,8 @@ export function ScatterCanvas({
   height,
   xUnit,
   yUnit,
+  yMin,
+  yMax,
   gridStyle,
   axisStyle,
   formatters,
@@ -94,7 +98,7 @@ export function ScatterCanvas({
       cursor: { points: { show: false } },
       scales: {
         x: { time: false, auto: true },
-        y: { auto: true },
+        y: { auto: true, range: makeYRange({ min: yMin, max: yMax }) },
       },
       axes: [
         {
@@ -144,7 +148,7 @@ export function ScatterCanvas({
         })] : []),
       ],
     }
-  }, [series, height, xUnit, yUnit, gridStyle, axisStyle, hasDatumEvents])
+  }, [series, height, xUnit, yUnit, yMin, yMax, gridStyle, axisStyle, hasDatumEvents])
 
   // mode: 2 data: [null, [xs1, ys1], [xs2, ys2], ...]
   const data = useMemo(

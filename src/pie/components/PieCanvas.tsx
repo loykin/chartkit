@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { DefaultChartTooltip, formatNum, resolveCssVar } from '../../core'
+import { DefaultChartTooltip, formatNum, resolveCssVar, useThemeVersion } from '../../core'
 import type { ChartFormatters, ChartTooltipRenderer } from '../../core'
 import type { PieSliceConfig, PieLabelType, PieTooltipPayload, PieSliceEvent } from '../types'
 import { normalizePieValue, sumPieValues } from '../utils/values'
@@ -353,7 +353,8 @@ export function PieCanvas({
     }
   }, [slices, innerRadius, labelType, labelPosition, centerLabel, hovered, unit, formatters])
 
-  useEffect(() => { redraw() }, [redraw])
+  const themeVersion = useThemeVersion()
+  useEffect(() => { redraw() }, [redraw, themeVersion])
 
   useEffect(() => {
     const el = wrapRef.current
