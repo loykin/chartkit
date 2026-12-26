@@ -408,7 +408,8 @@ can, for example, narrow a busy tooltip to one series:
 ```
 
 The built-in tooltip stays inside the browser window and is not clipped by the chart's container.
-Custom renderers position themselves from `x` and `y`.
+Custom renderers get the same placement from `ChartTooltip`, which leaves the appearance to
+`className` and `style`. Pass the payload's `x`, `y`, and `pinned` (as `interactive`).
 
 With `barStack`, the nearest series is the one whose segment is under the pointer.
 
@@ -421,11 +422,11 @@ longer visible:
 <TimeSeriesChart
   tooltip={{ pinnable: true }}
   renderTooltip={({ x, y, timestamp, pinned, unpin }) => (
-    <div style={{ position: 'absolute', left: x + 12, top: y }}>
+    <ChartTooltip x={x} y={y} interactive={pinned} className="my-tooltip">
       {pinned && (
         <button onClick={() => { addAnnotation(timestamp); unpin() }}>Add annotation</button>
       )}
-    </div>
+    </ChartTooltip>
   )}
 />
 ```

@@ -13,7 +13,11 @@ export { BarGaugeChart   } from './bar-gauge'
 
 // Optional defaults shared by a chart tree
 export { ChartKitProvider } from './core'
+
+// Positioned container for custom tooltips
+export { ChartTooltip } from './core'
 export type {
+  ChartTooltipProps,
   ChartKitProviderProps,
   ChartFormatPurpose,
   ChartFormatterContext,

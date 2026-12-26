@@ -16,7 +16,7 @@ interface UseChartOptions {
 /**
  * Manages the uPlot instance lifecycle.
  *
- * - Creates the chart after mount (ResizeObserver determines initial width).
+ * - Creates the chart after mount (ResizeObserver determines the first width).
  * - Calls `uplot.setData()` when data changes (avoids full re-create).
  * - Re-creates the chart when options change (size, series config, plugins)
  *   or when a theme token changes.
@@ -26,6 +26,7 @@ export function useChart({ containerRef, getOptions, data, fillParent, preserveX
   const uRef        = useRef<uPlot | null>(null)
   const dataRef     = useRef(data)
   const onReadyRef  = useRef(onReady)
+  const sizeRef     = useRef<{ width: number; height?: number } | null>(null)
   const themeVersion = useThemeVersion()
   onReadyRef.current = onReady
 
@@ -50,7 +51,6 @@ export function useChart({ containerRef, getOptions, data, fillParent, preserveX
       if (height !== undefined) opts.height = height
       chart       = new uPlot(opts, dataRef.current, container as HTMLElement)
       uRef.current = chart
-      ;(container as HTMLElement).style.minHeight = ''
       onReadyRef.current?.(chart)
     }
 
@@ -59,6 +59,7 @@ export function useChart({ containerRef, getOptions, data, fillParent, preserveX
       const width  = rect?.width  ?? container.clientWidth
       const height = fillParent ? (rect?.height ?? container.clientHeight) : undefined
       if (!width) return
+      sizeRef.current = { width, height }
 
       if (resizeFrame !== null) cancelAnimationFrame(resizeFrame)
       resizeFrame = requestAnimationFrame(() => {
@@ -75,13 +76,14 @@ export function useChart({ containerRef, getOptions, data, fillParent, preserveX
       })
     })
 
+    // Re-create at the known size right away; waiting for the observer would paint
+    // an empty container. The observer still corrects the size if it changed too.
+    if (sizeRef.current) create(sizeRef.current.width, sizeRef.current.height)
     ro.observe(container)
 
     return () => {
       ro?.disconnect()
       if (resizeFrame !== null) cancelAnimationFrame(resizeFrame)
-      // A re-create waits for the next frame; hold the height so the layout does not jump.
-      if (chart) container.style.minHeight = `${container.offsetHeight}px`
       chart?.destroy()
       uRef.current = null
     }

@@ -36,12 +36,16 @@ export function thresholdPlugin(
           ctx.stroke()
 
           if (t.label) {
-            ctx.font         = `${11 * dpr}px system-ui, sans-serif`
+            const fontSize = 11 * dpr
+            const offset = ctx.lineWidth / 2 + 2 * dpr
+            // Above the line, or below it when the text would leave the plot.
+            const below = y - offset - fontSize < top
+            ctx.font         = `${fontSize}px system-ui, sans-serif`
             ctx.fillStyle    = t.color
-            ctx.textBaseline = 'bottom'
+            ctx.textBaseline = below ? 'top' : 'bottom'
             ctx.textAlign    = 'right'
             ctx.globalAlpha  = 0.9
-            ctx.fillText(t.label, left + width - 4 * dpr, y - 2 * dpr)
+            ctx.fillText(t.label, left + width - 4 * dpr, below ? y + offset : y - offset)
             ctx.globalAlpha  = 1
           }
         }

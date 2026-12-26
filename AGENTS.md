@@ -59,6 +59,7 @@ src/
 - `LegendColumn` — table legend statistics (`min`, `max`, `avg`, `last`, `total`) selected with `legendColumns`
 - Pie visibility uses `hiddenSliceIds` / `onHiddenSliceIdsChange`; visible percentages are recalculated from positive finite values, and slice/legend events preserve original input indices
 - `CandlestickDataPoint` — `{ time, open, high, low, close, volume? }` with Unix-second timestamps; `CandlestickChart` supports a hideable x-axis for composing synchronized price/volume panes
+- `ChartTooltip` — positioned, unstyled container for custom `renderTooltip` content; `interactive` enables pointer events while pinned
 - `ChartKitProvider` — optional formatter and tooltip defaults for a chart tree; per-chart props take precedence
 - `ChartFormatters` — optional `value`, `time`, `label`, and `percentage` callbacks used by every chart with chart and display-purpose context
 - `ChartStateRenderers` — runtime-only `renderEmpty`, `renderLoading`, and `renderError` slots; charts expose only states that apply to them

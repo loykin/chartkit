@@ -1,6 +1,23 @@
 import type uPlot from 'uplot'
 
 const MAX_WIDTH_RATIO = 0.5
+// uPlot draws axis text at 12px with a 1.5 line gap.
+const FONT_SIZE = 12
+const LINE_HEIGHT = 18
+const DESCENDER = 2
+
+export const COMPACT_TICK_SIZE = 6
+export const COMPACT_TICK_GAP = 4
+
+/** Fit a horizontal axis to the number of label lines instead of reserving a fixed height. */
+export function makeLineAxisSize(): uPlot.Axis.Size {
+  return (_chart, values) => {
+    const lines = (values ?? []).reduce(
+      (most, value) => Math.max(most, String(value ?? '').split('\n').length), 1,
+    )
+    return COMPACT_TICK_SIZE + COMPACT_TICK_GAP + (lines - 1) * LINE_HEIGHT + FONT_SIZE + DESCENDER
+  }
+}
 
 /** Widen a vertical axis beyond `minSize` when its tick labels need more room. */
 export function makeAxisSize(minSize: number): uPlot.Axis.Size {

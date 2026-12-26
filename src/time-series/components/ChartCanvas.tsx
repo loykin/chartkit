@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 import uPlot from 'uplot'
-import { useChart, selectionPlugin, withAlpha, makeAxisBorderPlugin, makeAxisSize, resolveAxisStyles, CHART_DEFAULT_LINE_WIDTH, thresholdPlugin, makeYRange, pointerEventPlugin } from '../../core'
+import { useChart, selectionPlugin, withAlpha, makeAxisBorderPlugin, makeAxisSize, makeLineAxisSize, COMPACT_TICK_SIZE, COMPACT_TICK_GAP, resolveAxisStyles, CHART_DEFAULT_LINE_WIDTH, thresholdPlugin, makeYRange, pointerEventPlugin } from '../../core'
 import type { SeriesConfig, SelectionMode, SelectionResult, TimeSeriesMarker, TimeSeriesRegion, TimeSeriesSyncConfig } from '../types'
 import type { AxisConfig, ChartDatumEvent, ChartFormatters, LineStyle, Threshold } from '../../core'
 import { stackSeries } from '../utils/stackSeries'
@@ -240,10 +240,11 @@ export function ChartCanvas({
     const axes: uPlot.Axis[] = [
       {
         space:  60,
-        size:   xShowDate ? 60 : 32,
+        size:   makeLineAxisSize(),
+        gap:    COMPACT_TICK_GAP,
         stroke: mutedFgColor,
         values: xAxisValues,
-        ticks:  resolvedTicks,
+        ticks:  { ...resolvedTicks, size: COMPACT_TICK_SIZE },
         grid:   resolvedGrid,
       },
       {
@@ -274,6 +275,8 @@ export function ChartCanvas({
       width:     300,  // overridden by ResizeObserver in useChart
       height:    height === 'fill' ? 300 : height,  // placeholder; ResizeObserver overrides when fill
       drawOrder: ['axes', 'series'] as uPlot.DrawOrderKey[],
+      // Only the top is fixed: half a tick label, so the plot keeps the rest.
+      padding:   [8, null, null, null],
       legend:    { show: false },
       cursor:    {
         drag: { x: false, y: false },

@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import type uPlot from 'uplot'
-import { makeAxisSize } from './axisSize'
+import { makeAxisSize, makeLineAxisSize } from './axisSize'
 
 const chart = (width = 600) => ({
   width,
@@ -25,5 +25,15 @@ describe('makeAxisSize', () => {
 
   it('stops changing after the first correction', () => {
     expect(size(['1234567890'], 2)).toBe(77)
+  })
+})
+
+describe('makeLineAxisSize', () => {
+  it('follows the number of label lines', () => {
+    const height = (values: string[] | null) =>
+      (makeLineAxisSize() as (u: uPlot, values: string[] | null) => number)(chart(), values)
+    expect(height(null)).toBe(24)
+    expect(height(['07:00', '07:10'])).toBe(24)
+    expect(height(['07:00\nDec 26', '07:10'])).toBe(42)
   })
 })

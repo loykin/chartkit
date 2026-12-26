@@ -301,3 +301,17 @@ describe('marker and region hover', () => {
     expect(events).toEqual(['marker null'])
   })
 })
+
+describe('re-creation', () => {
+  it('never leaves the container without a chart', async () => {
+    const { TimeSeriesChart } = modules
+    await render(<TimeSeriesChart data={lineData} series={lineSeries} />)
+    expect(charts).toHaveLength(1)
+
+    await act(async () => root.render(<TimeSeriesChart data={lineData} series={[...lineSeries]} />))
+    expect(charts).toHaveLength(2)
+    expect(host.querySelectorAll('.uplot')).toHaveLength(1)
+    await settle()
+    expect(charts).toHaveLength(2)
+  })
+})
