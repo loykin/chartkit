@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 import uPlot from 'uplot'
-import { useChart, selectionPlugin, withAlpha, makeAxisBorderPlugin, makeAxisSize, makeLineAxisSize, COMPACT_TICK_SIZE, COMPACT_TICK_GAP, resolveAxisStyles, CHART_DEFAULT_LINE_WIDTH, thresholdPlugin, makeYRange, pointerEventPlugin } from '../../core'
+import { useChart, selectionPlugin, withAlpha, makeAxisBorderPlugin, makeAxisSize, makeLineAxisSize, COMPACT_TICK_SIZE, COMPACT_TICK_GAP, resolveAxisStyles, CHART_DEFAULT_LINE_WIDTH, thresholdPlugin, makeAxisRange, pointerEventPlugin } from '../../core'
 import type { SeriesConfig, SelectionMode, SelectionResult, TimeSeriesMarker, TimeSeriesRegion, TimeSeriesSyncConfig } from '../types'
 import type { AxisConfig, ChartDatumEvent, ChartFormatters, LineStyle, Threshold } from '../../core'
 import { stackSeries } from '../utils/stackSeries'
@@ -170,8 +170,8 @@ export function ChartCanvas({
 
     const scales: uPlot.Scales = {
       x:  timeRange ? { min: timeRange[0], max: timeRange[1] } : {},
-      y:  { range: makeYRange({ min: yMin, max: yMax, includeZero: hasBars('left') }) },
-      ...(hasRightAxis ? { y2: { range: makeYRange({ min: y2Min, max: y2Max, includeZero: hasBars('right') }) } } : {}),
+      y:  { range: makeAxisRange({ min: yMin, max: yMax, includeZero: hasBars('left') }) },
+      ...(hasRightAxis ? { y2: { range: makeAxisRange({ min: y2Min, max: y2Max, includeZero: hasBars('right') }) } } : {}),
     }
 
     const yInTickMode = yUnitDisplay === 'tick' && !!yUnit

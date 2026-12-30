@@ -1,6 +1,6 @@
 import uPlot from 'uplot'
 
-interface YRangeOptions {
+interface AxisRangeOptions {
   min?: number
   max?: number
   /** Bars encode value as length, so their automatic range must reach zero. */
@@ -8,7 +8,7 @@ interface YRangeOptions {
 }
 
 /** Apply explicit bounds to an automatic range without ever inverting the scale. */
-export function resolveYBounds(
+export function resolveAxisBounds(
   autoMin: number,
   autoMax: number,
   min?: number,
@@ -24,11 +24,11 @@ export function resolveYBounds(
   return min != null ? [min, min + span] : [upper - span, upper]
 }
 
-/** Resolve a y-scale range from the data extent, letting explicit bounds win. */
-export function resolveYRange(
+/** Resolve a value-scale range from the data extent, letting explicit bounds win. */
+export function resolveAxisRange(
   dataMin: number | null,
   dataMax: number | null,
-  { min, max, includeZero = false }: YRangeOptions = {},
+  { min, max, includeZero = false }: AxisRangeOptions = {},
 ): uPlot.Range.MinMax {
   if (min != null && max != null && min < max) return [min, max]
   if (dataMin == null || dataMax == null) return [null, null]
@@ -39,13 +39,13 @@ export function resolveYRange(
     0.1,
     true,
   ) as [number, number]
-  return resolveYBounds(autoMin, autoMax, min, max)
+  return resolveAxisBounds(autoMin, autoMax, min, max)
 }
 
 /**
  * uPlot treats `scale.min` / `scale.max` as initial values that auto-ranging
  * overwrites, so persistent bounds have to go through `scale.range`.
  */
-export function makeYRange(options: YRangeOptions): uPlot.Range.Function {
-  return (_chart, dataMin, dataMax) => resolveYRange(dataMin, dataMax, options)
+export function makeAxisRange(options: AxisRangeOptions): uPlot.Range.Function {
+  return (_chart, dataMin, dataMax) => resolveAxisRange(dataMin, dataMax, options)
 }

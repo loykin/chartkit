@@ -102,6 +102,55 @@ describe('y-axis bounds', () => {
   })
 })
 
+describe('automatic ranges', () => {
+  it('leaves room around the outermost scatter points on both axes', async () => {
+    const { ScatterChart } = modules
+    for (const [xs, ys] of [[[15, 16, 17], [1, 2, 3]], [[5], [5]], [[5, 5], [2, 2]]]) {
+      await render(<ScatterChart series={[{ label: 's', color: '#ff0000', xs, ys }]} />)
+      for (const [scale, values] of [['x', xs], ['y', ys]] as const) {
+        const { min, max } = latest().scales[scale]
+        expect(min).toBeLessThan(Math.min(...values))
+        expect(max).toBeGreaterThan(Math.max(...values))
+      }
+    }
+  })
+
+  it('leaves room beyond the longest bar on each side and always shows zero', async () => {
+    const { BarChart } = modules
+    for (const orientation of ['horizontal', 'vertical'] as const) {
+      const scale = orientation === 'horizontal' ? 'x' : 'y'
+      for (const stacked of [false, true]) {
+        for (const values of [[1, 2], [-2, -1], [-1.8, 1.8], [0, 0], [null, -3]]) {
+          await render(<BarChart orientation={orientation} stacked={stacked} categories={['a', 'b']} series={[{ label: 's', color: '#ff0000', values }]} />)
+          const { min, max } = latest().scales[scale] as { min: number; max: number }
+          const numbers = values.map(v => v ?? 0)
+          expect(min).toBeLessThan(max)
+          expect(min).toBeLessThanOrEqual(0)
+          expect(max).toBeGreaterThanOrEqual(0)
+          if (Math.min(...numbers) < 0) expect(min).toBeLessThan(Math.min(...numbers))
+          if (Math.max(...numbers) > 0) expect(max).toBeGreaterThan(Math.max(...numbers))
+        }
+      }
+    }
+  })
+
+  it('fits both sides of a mixed-sign stack', async () => {
+    const { BarChart } = modules
+    for (const orientation of ['horizontal', 'vertical'] as const) {
+      await render(<BarChart stacked orientation={orientation} categories={['a']} series={[5, -3, 2, -4].map((value, i) => ({ label: `s${i}`, color: '#ff0000', values: [value] }))} />)
+      const { min, max } = latest().scales[orientation === 'horizontal' ? 'x' : 'y']
+      expect(min).toBeLessThan(-7)
+      expect(max).toBeGreaterThan(7)
+    }
+  })
+
+  it('keeps explicit bounds of a bar chart', async () => {
+    const { BarChart } = modules
+    await render(<BarChart categories={['a']} series={[{ label: 's', color: '#ff0000', values: [5] }]} yMin={-1} yMax={20} />)
+    expect(yRange()).toEqual([-1, 20])
+  })
+})
+
 describe('time-series bars', () => {
   it('starts the automatic range at zero', async () => {
     const { TimeSeriesChart } = modules

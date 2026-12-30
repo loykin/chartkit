@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type uPlot from 'uplot'
+import { resolveBarSegments } from '../bar/utils/barSegments'
 import { resolveBarDatumEvent } from '../bar/utils/datumEvent'
 import { resolveHistogramDatumEvent } from '../histogram/utils/datumEvent'
 import { resolveScatterDatumEvent } from '../scatter/utils/datumEvent'
@@ -25,14 +26,16 @@ describe('coordinate chart datum events', () => {
       valToPos: (value: number, scale: string) => scale === 'x' ? 50 + value * 100 : 100 - value,
     } as unknown as uPlot
 
+    const series = [
+      { id: 'api', label: 'API', color: 'blue', values: [25, 30] },
+      { id: 'web', label: 'Web', color: 'green', values: [40, 50] },
+    ]
     const result = resolveBarDatumEvent(
       chart,
       pointer(30, 75),
       ['Jan', 'Feb'],
-      [
-        { id: 'api', label: 'API', color: 'blue', values: [25, 30] },
-        { id: 'web', label: 'Web', color: 'green', values: [40, 50] },
-      ],
+      series,
+      resolveBarSegments(series, 2, false),
       'vertical',
       false,
     )

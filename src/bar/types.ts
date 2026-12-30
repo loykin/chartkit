@@ -13,7 +13,7 @@ export interface BarChartProps extends BaseChartProps {
   /** Category labels shown on the axis */
   categories: string[]
   series:     BarSeriesConfig[]
-  /** Stack bars instead of grouping them side by side. Default false */
+  /** Stack bars instead of grouping them side by side; negatives stack below zero. Default false */
   stacked?:   boolean
   /** Bar orientation. Default 'vertical' */
   orientation?: 'vertical' | 'horizontal'

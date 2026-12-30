@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 import uPlot from 'uplot'
-import { useChart, resolveAxisStyles, makeAxisBorderPlugin, makeAxisSize, CHART_DEFAULT_LINE_WIDTH, formatNum, resolveYBounds } from '../../core'
+import { useChart, resolveAxisStyles, makeAxisBorderPlugin, makeAxisSize, CHART_DEFAULT_LINE_WIDTH, formatNum, resolveAxisBounds } from '../../core'
 import type { AxisConfig, ChartFormatters, LineStyle } from '../../core'
 import { boxPlotPlugin } from '../utils/boxPlotPlugin'
 import type { BoxSeriesConfig } from '../types'
@@ -68,7 +68,7 @@ export function BoxPlotCanvas({
           range: [-0.5, n - 0.5] as [number, number],
         },
         y: {
-          range: resolveYBounds(autoMin, autoMax, yMin, yMax),
+          range: resolveAxisBounds(autoMin, autoMax, yMin, yMax),
         },
       },
       axes: [

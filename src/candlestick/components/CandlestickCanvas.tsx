@@ -3,7 +3,7 @@ import type uPlot from 'uplot'
 import {
   CHART_DEFAULT_LINE_WIDTH,
   makeAxisBorderPlugin,
-  makeYRange,
+  makeAxisRange,
   resolveAxisStyles,
   selectionPlugin,
   useChart,
@@ -83,7 +83,7 @@ export function CandlestickCanvas({
       },
       scales: {
         x: timeRange ? { min: timeRange[0], max: timeRange[1] } : {},
-        y: { range: makeYRange({ min: yMin, max: yMax }) },
+        y: { range: makeAxisRange({ min: yMin, max: yMax }) },
       },
       axes: [
         {

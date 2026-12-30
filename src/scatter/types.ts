@@ -10,7 +10,7 @@ export interface ScatterSeriesConfig {
   xs:         number[]
   /** y values */
   ys:         number[]
-  /** Point radius in CSS px (default 4) */
+  /** Point diameter in CSS px (default 4) */
   pointSize?: number
 }
 

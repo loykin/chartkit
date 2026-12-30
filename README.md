@@ -469,7 +469,7 @@ The same runtime-only contract is available on `BarChart`, `ScatterChart`, and `
 | `fillOpacity` | `number`                         | —        | Fill opacity 0–1                    |
 | `fillGradient`| `boolean`                        | —        | Vertical gradient fill (area only)  |
 | `pointShow`   | `boolean`                        | `false`  | Show dots on line/area              |
-| `pointSize`   | `number`                         | `4`      | Dot radius in px                    |
+| `pointSize`   | `number`                         | `4`      | Dot diameter in px                  |
 | `barWidth`    | `number`                         | `0.6`    | Bar width as fraction of x-spacing  |
 | `dash`        | `number[]`                       | —        | Dash pattern e.g. `[4, 2]`          |
 | `spanGaps`    | `boolean \| number`              | `false`  | Connect line/area across nulls; a number connects only observations at most that many seconds apart |
@@ -540,7 +540,7 @@ The same runtime-only contract is available on `BarChart`, `ScatterChart`, and `
 | `color`     | `string`   | required| Point color              |
 | `xs`        | `number[]` | required| X values                 |
 | `ys`        | `number[]` | required| Y values                 |
-| `pointSize` | `number`   | `4`     | Point radius in CSS px   |
+| `pointSize` | `number`   | `4`     | Point diameter in CSS px |
 
 ### `BoxPlotChart`
 
@@ -643,7 +643,7 @@ item collections scroll inside the configured chart height; vertical bars keep a
 |---------------|---------------------|--------------|------------------------------------------|
 | `categories`  | `string[]`          | **required** | Category labels                          |
 | `series`      | `BarSeriesConfig[]` | **required** | One entry per data series                |
-| `stacked`     | `boolean`           | `false`      | Stack bars instead of grouping           |
+| `stacked`     | `boolean`           | `false`      | Stack bars instead of grouping; negatives stack below zero |
 | `orientation` | `'vertical'\|'horizontal'` | `'vertical'` | Bar orientation              |
 | `xUnit`       | `string`            | —            | Unit on the category axis                |
 | `yUnit`       | `string`            | —            | Unit on the value axis                   |

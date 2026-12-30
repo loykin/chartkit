@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 import uPlot from 'uplot'
-import { useChart, resolveAxisStyles, makeAxisBorderPlugin, makeAxisSize, pointerEventPlugin, CHART_DEFAULT_LINE_WIDTH, formatNum, makeYRange } from '../../core'
+import { useChart, resolveAxisStyles, makeAxisBorderPlugin, makeAxisSize, pointerEventPlugin, CHART_DEFAULT_LINE_WIDTH, formatNum, makeAxisRange } from '../../core'
 import type { AxisConfig, ChartDatumEvent, ChartFormatters, LineStyle } from '../../core'
 import type { ScatterSeriesConfig } from '../types'
 import { resolveScatterDatumEvent } from '../utils/datumEvent'
@@ -53,9 +53,8 @@ function makeScatterPaths(color: string, size: number): uPlot.Series.PathBuilder
           arc(path, cx, cy, r, 0, Math.PI * 2)
         }
 
+        // Points out of range are skipped above; a clip here would cut the ones on the edge, such as at 0.
         u.ctx.save()
-        u.ctx.rect(u.bbox.left, u.bbox.top, u.bbox.width, u.bbox.height)
-        u.ctx.clip()
         u.ctx.fillStyle = color
         u.ctx.fill(path)
         u.ctx.restore()
@@ -97,8 +96,8 @@ export function ScatterCanvas({
       legend: { show: false },
       cursor: { points: { show: false } },
       scales: {
-        x: { time: false, auto: true },
-        y: { auto: true, range: makeYRange({ min: yMin, max: yMax }) },
+        x: { time: false, auto: true, range: makeAxisRange({}) },
+        y: { auto: true, range: makeAxisRange({ min: yMin, max: yMax }) },
       },
       axes: [
         {

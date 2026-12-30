@@ -2,10 +2,11 @@ import { useCallback, useEffect, useMemo, useRef } from 'react'
 import uPlot from 'uplot'
 import {
   useChart, resolveAxisStyles, makeAxisBorderPlugin, makeAxisSize,
-  CHART_DEFAULT_LINE_WIDTH, formatNum, pointerEventPlugin,
+  CHART_DEFAULT_LINE_WIDTH, formatNum, pointerEventPlugin, resolveAxisRange,
 } from '../../core'
 import type { AxisConfig, ChartDatumEvent, ChartFormatters, LineStyle } from '../../core'
 import { barPlugin } from '../utils/barPlugin'
+import { resolveBarSegments } from '../utils/barSegments'
 import { resolveBarDatumEvent } from '../utils/datumEvent'
 import type { BarSeriesConfig } from '../types'
 
@@ -53,30 +54,18 @@ export function BarCanvas({
   onDatumHoverRef.current = onDatumHover
   const hasDatumEvents = onDatumClick !== undefined || onDatumHover !== undefined
 
-  // Compute value range for auto-scaling
-  const [computedMin, computedMax] = useMemo(() => {
+  const segments = useMemo(() => resolveBarSegments(series, n, stacked), [series, n, stacked])
+  const [valMin, valMax] = useMemo(() => {
     let lo = 0, hi = 0
-    if (stacked) {
-      const totals = Array.from({ length: n }, (_, ci) =>
-        series.reduce((s, ser) => s + (ser.values[ci] ?? 0), 0),
-      )
-      hi = Math.max(...totals, 0)
-    } else {
-      for (const s of series) {
-        for (const v of s.values) {
-          if (v != null) { lo = Math.min(lo, v); hi = Math.max(hi, v) }
-        }
-      }
+    for (const segment of segments.flat()) {
+      if (segment) { lo = Math.min(lo, segment[1]); hi = Math.max(hi, segment[1]) }
     }
-    return [lo, hi * 1.08]
-  }, [series, stacked, n])
+    return resolveAxisRange(lo, hi, { min: yMin, max: yMax, includeZero: true })
+  }, [segments, yMin, yMax])
 
   const getOptions = useCallback((): uPlot.Options => {
     const { mutedFgColor, axisColor, resolvedGrid, resolvedTicks, axisLineStyle } =
       resolveAxisStyles(gridStyle, axisStyle)
-
-    const valMin = yMin ?? computedMin
-    const valMax = yMax ?? computedMax
 
     // Vertical: x = categories, y = values
     // Horizontal: x = values, y = categories (swap axes)
@@ -135,16 +124,16 @@ export function BarCanvas({
         { paths: () => null, points: { show: false } },
       ],
       plugins: [
-        barPlugin(series, orientation, stacked),
+        barPlugin(series, segments, n, orientation, stacked),
         makeAxisBorderPlugin(axisLineStyle, axisColor, CHART_DEFAULT_LINE_WIDTH),
         ...(hasDatumEvents ? [pointerEventPlugin({
-          resolve: (chart, event) => resolveBarDatumEvent(chart, event, categories, series, orientation, stacked),
+          resolve: (chart, event) => resolveBarDatumEvent(chart, event, categories, series, segments, orientation, stacked),
           onClick: event => onDatumClickRef.current?.(event),
           onHover: event => onDatumHoverRef.current?.(event),
         })] : []),
       ],
     }
-  }, [categories, series, orientation, stacked, height, xUnit, yUnit, yMin, yMax, gridStyle, axisStyle, computedMin, computedMax, n, hasDatumEvents])
+  }, [categories, series, segments, orientation, stacked, height, xUnit, yUnit, gridStyle, axisStyle, valMin, valMax, n, hasDatumEvents])
 
   // Dummy data: x indices + one zero series (plugin draws everything)
   const data = useMemo<uPlot.AlignedData>(() => {
