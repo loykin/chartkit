@@ -1,5 +1,6 @@
 {
   "name": "@loykin/chartkit",
+  "author": "LeeSuk <s2suk@hotmail.com>",
   "version": "0.0.1-beta.1",
   "packageManager": "pnpm@12.21.0",
   "description": "A React chart component library built on uPlot — TimeSeriesChart, HistogramChart, and more.",

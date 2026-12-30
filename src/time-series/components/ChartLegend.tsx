@@ -1,3 +1,4 @@
+import { LegendSwatch } from '../../core'
 import type { LegendItem } from '../hooks/useLegendState'
 import type { LegendColumn, LegendFormat, LegendPosition } from '../types'
 import type { ChartFormatters } from '../../core'
@@ -54,7 +55,7 @@ function ListLegend({ items, position, onToggle, formatters }: Omit<ChartLegendP
             opacity: item.visible ? 1 : 0.35,
           }}
         >
-          <Swatch color={item.color} />
+          <LegendSwatch color={item.color} />
           <span style={{ fontWeight: 500, color: 'var(--chartkit-foreground, #0a0a0a)' }}>
             {formatters.label?.(item.label, {
               chartType: 'timeseries', purpose: 'legend', seriesLabel: item.label,
@@ -106,7 +107,7 @@ function TableLegend({ items, columns = DEFAULT_COLUMNS, onToggle, formatters }:
             >
               <td style={{ padding: '4px 16px 4px 0' }}>
                 <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <Swatch color={item.color} />
+                  <LegendSwatch color={item.color} />
                   <span style={{ fontWeight: 500, color: 'var(--chartkit-foreground, #0a0a0a)' }}>
                     {formatters.label?.(item.label, {
                       chartType: 'timeseries', purpose: 'legend', seriesLabel: item.label,
@@ -136,23 +137,6 @@ function TableLegend({ items, columns = DEFAULT_COLUMNS, onToggle, formatters }:
         </tbody>
       </table>
     </div>
-  )
-}
-
-// ─── Swatch ───────────────────────────────────────────────────────────────────
-
-function Swatch({ color }: { color: string }) {
-  return (
-    <span
-      style={{
-        display:         'inline-block',
-        flexShrink:      0,
-        borderRadius:    2,
-        width:           10,
-        height:          10,
-        backgroundColor: color,
-      }}
-    />
   )
 }
 

@@ -1,5 +1,7 @@
 import type React from 'react'
 
+export type LegendPosition = 'top' | 'bottom' | 'left' | 'right' | 'none'
+
 /** Line appearance: width, color, dash pattern */
 export interface LineStyle {
   /** Line width in CSS px. 0.5 = hairline on Retina (default 0.5) */

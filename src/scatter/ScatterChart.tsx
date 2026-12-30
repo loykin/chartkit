@@ -1,10 +1,11 @@
 import { useRef } from 'react'
-import { ChartEmpty, ChartError, ChartLoader, useChartFormatters } from '../core'
+import { ChartEmpty, ChartError, ChartLoader, SeriesPlot, useChartFormatters } from '../core'
 import { ScatterCanvas } from './components/ScatterCanvas'
 import type { ScatterChartProps } from './types'
 
 export function ScatterChart({
   series,
+  legendPosition = 'none',
   height     = 300,
   xUnit,
   yUnit,
@@ -32,9 +33,15 @@ export function ScatterChart({
   }
 
   return (
-    <div style={{ position: 'relative', width: '100%', minWidth: 0, height: height === 'fill' ? '100%' : undefined }}>
+    <SeriesPlot
+      containerRef={containerRef}
+      height={height}
+      chartType="scatter"
+      series={series}
+      position={legendPosition}
+      formatters={formatters}
+    >
       {isLoading && <ChartLoader>{renderLoading?.()}</ChartLoader>}
-      <div ref={containerRef} style={{ width: '100%', height: height === 'fill' ? '100%' : undefined }} />
       <ScatterCanvas
         containerRef={containerRef}
         series={series}
@@ -49,6 +56,6 @@ export function ScatterChart({
         onDatumClick={onDatumClick}
         onDatumHover={onDatumHover}
       />
-    </div>
+    </SeriesPlot>
   )
 }

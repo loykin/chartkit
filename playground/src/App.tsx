@@ -869,7 +869,7 @@ function ScatterDemo() {
 
       <Card>
         <SectionHeader>Three clusters — {Object.values(SC_DATA).reduce((s, d) => s + d.xs.length, 0).toLocaleString()} points</SectionHeader>
-        <ScatterChart series={series} height={340} xUnit="ms" yUnit="mb" onDatumClick={event => setDatumEvent(`${event.seriesId}:${event.datumIndex}`)} />
+        <ScatterChart legendPosition="bottom" series={series} height={340} xUnit="ms" yUnit="mb" onDatumClick={event => setDatumEvent(`${event.seriesId}:${event.datumIndex}`)} />
       </Card>
     </div>
   )
@@ -1077,6 +1077,12 @@ const BAR_SERIES: BarSeriesConfig[] = [
   { id: 'service-c', label: 'Service C', color: '#f59e0b', values: [15, 22, 18, 27, 20, 33] },
 ]
 
+const BAR_CHANGES: BarSeriesConfig[] = [
+  { ...BAR_SERIES[0], values: [42, -55, 38, -61, 49, 70] },
+  { ...BAR_SERIES[1], values: [-28, 34, null, -32, 58, -41] },
+  { ...BAR_SERIES[2], values: [15, -22, 18, 27, -20, 33] },
+]
+
 const TS_THRESHOLDS: Threshold[] = [
   { value: 80, color: '#f59e0b', label: 'Warning',  dash: [4, 2] },
   { value: 90, color: '#ef4444', label: 'Critical', width: 1.5  },
@@ -1091,6 +1097,8 @@ const BAR_GAUGE_ITEMS = [
 ]
 
 function NewChartsDemo() {
+  const [mixedSigns, setMixedSigns] = useState(false)
+  const [showValues, setShowValues] = useState(true)
   const [barStacked,     setBarStacked    ] = useState(false)
   const [barOrientation, setBarOrientation] = useState<'vertical' | 'horizontal'>('vertical')
   const [gaugeValue,     setGaugeValue    ] = useState(67)
@@ -1169,11 +1177,28 @@ function NewChartsDemo() {
           <Btn active={!barStacked} onClick={() => setBarStacked(false)}>grouped</Btn>
           <Btn active={barStacked}  onClick={() => setBarStacked(true)}>stacked</Btn>
         </CtrlRow>
+        <CtrlRow label="Data">
+          <Btn active={!mixedSigns} onClick={() => setMixedSigns(false)}>response time</Btn>
+          <Btn active={mixedSigns} onClick={() => setMixedSigns(true)}>change</Btn>
+        </CtrlRow>
+        <CtrlRow label="Values">
+          <Btn active={showValues} onClick={() => setShowValues(true)}>on</Btn>
+          <Btn active={!showValues} onClick={() => setShowValues(false)}>off</Btn>
+        </CtrlRow>
         <CtrlRow label="Last datum">{barDatumEvent}</CtrlRow>
       </ControlPanel>
       <Card>
-        <SectionHeader>Response time by service</SectionHeader>
-        <BarChart categories={BAR_CATEGORIES} series={BAR_SERIES} orientation={barOrientation} stacked={barStacked} height={280} yUnit="ms" onDatumClick={event => setBarDatumEvent(`${event.seriesId}:${event.datumIndex}`)} />
+        <SectionHeader>{mixedSigns ? 'Change in response time' : 'Response time'} by service (ms)</SectionHeader>
+        <BarChart
+          legendPosition="bottom"
+          showValues={showValues}
+          categories={BAR_CATEGORIES}
+          series={mixedSigns ? BAR_CHANGES : BAR_SERIES}
+          orientation={barOrientation}
+          stacked={barStacked}
+          height={440}
+          onDatumClick={event => setBarDatumEvent(`${event.seriesId}:${event.datumIndex}`)}
+        />
       </Card>
 
       <h2 style={{ fontSize: '0.9375rem', fontWeight: 600, margin: '8px 0 2px' }}>Threshold Lines</h2>

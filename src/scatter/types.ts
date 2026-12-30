@@ -1,5 +1,4 @@
-import type { BaseChartProps } from '../core'
-import type { ChartDatumEvent } from '../core'
+import type { LegendPosition, BaseChartProps, ChartDatumEvent } from '../core'
 
 export interface ScatterSeriesConfig {
   /** Stable identity used by runtime events. */
@@ -15,6 +14,8 @@ export interface ScatterSeriesConfig {
 }
 
 export interface ScatterChartProps extends BaseChartProps {
+  /** Read-only series color key. Default 'none'. */
+  legendPosition?: LegendPosition
   series: ScatterSeriesConfig[]
   /** Unit label shown on the x axis */
   xUnit?: string

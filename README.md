@@ -527,6 +527,7 @@ The same runtime-only contract is available on `BarChart`, `ScatterChart`, and `
 | Prop     | Type                    | Default      | Description              |
 |----------|-------------------------|--------------|--------------------------|
 | `series` | `ScatterSeriesConfig[]` | **required** | One entry per data group |
+| `legendPosition` | `'top'\|'bottom'\|'left'\|'right'\|'none'` | `'none'` | Read-only series color key. Uses `formatters.label` with purpose `legend`. |
 | `xUnit`  | `string`                | —            | X-axis unit label        |
 | `yUnit`  | `string`                | —            | Y-axis unit label        |
 | `onDatumClick` / `onDatumHover` | `ChartDatumEvent` callbacks | — | Runtime-only point interaction |
@@ -643,11 +644,17 @@ item collections scroll inside the configured chart height; vertical bars keep a
 |---------------|---------------------|--------------|------------------------------------------|
 | `categories`  | `string[]`          | **required** | Category labels                          |
 | `series`      | `BarSeriesConfig[]` | **required** | One entry per data series                |
+| `legendPosition` | `'top'\|'bottom'\|'left'\|'right'\|'none'` | `'none'` | Read-only series color key. Uses `formatters.label` with purpose `legend`. |
+| `showValues` | `boolean` | `false` | Show values beyond grouped bar ends or centered inside stacked segments. |
 | `stacked`     | `boolean`           | `false`      | Stack bars instead of grouping; negatives stack below zero |
 | `orientation` | `'vertical'\|'horizontal'` | `'vertical'` | Bar orientation              |
-| `xUnit`       | `string`            | —            | Unit on the category axis                |
-| `yUnit`       | `string`            | —            | Unit on the value axis                   |
+| `xUnit`       | `string`            | —            | X-axis unit for horizontal bars           |
+| `yUnit`       | `string`            | —            | Y-axis unit for vertical bars             |
 | `onDatumClick` / `onDatumHover` | `ChartDatumEvent<string>` callbacks | — | Runtime-only bar interaction; `x` is the category label |
+
+Value labels use the original value and `formatters.value` with `purpose: 'label'`, series identity,
+and the value-axis unit (`xUnit` for horizontal, `yUnit` for vertical). Automatic bounds allow space
+for grouped labels. Explicit bounds are preserved. Missing values and labels that do not fit are skipped.
 
 **`BarSeriesConfig`**
 
@@ -662,4 +669,4 @@ item collections scroll inside the configured chart height; vertical bars keep a
 
 ## License
 
-[MIT](./LICENSE) © 2026 LeeSuk
+[MIT](./LICENSE) © 2026 LeeSuk <s2suk@hotmail.com>

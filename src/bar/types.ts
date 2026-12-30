@@ -1,4 +1,4 @@
-import type { BaseChartProps, ChartDatumEvent } from '../core'
+import type { LegendPosition, BaseChartProps, ChartDatumEvent } from '../core'
 
 export interface BarSeriesConfig {
   /** Stable identity used by runtime events. */
@@ -10,6 +10,10 @@ export interface BarSeriesConfig {
 }
 
 export interface BarChartProps extends BaseChartProps {
+  /** Read-only series color key. Default 'none'. */
+  legendPosition?: LegendPosition
+  /** Show values outside grouped bars or inside stacked segments. Default false. */
+  showValues?: boolean
   /** Category labels shown on the axis */
   categories: string[]
   series:     BarSeriesConfig[]
@@ -17,9 +21,9 @@ export interface BarChartProps extends BaseChartProps {
   stacked?:   boolean
   /** Bar orientation. Default 'vertical' */
   orientation?: 'vertical' | 'horizontal'
-  /** Unit label on the category axis (vertical: x-axis, horizontal: y-axis) */
+  /** X-axis unit, used for values in horizontal charts. */
   xUnit?:     string
-  /** Unit label on the value axis */
+  /** Y-axis unit, used for values in vertical charts. */
   yUnit?:     string
   onDatumClick?: (event: ChartDatumEvent<string>) => void
   onDatumHover?: (event: ChartDatumEvent<string> | null) => void

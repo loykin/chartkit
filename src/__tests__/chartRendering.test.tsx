@@ -7,6 +7,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import type uPlot from 'uplot'
 import type { AlignedData, SeriesConfig, TooltipPayload } from '../time-series'
 
+const drawText = vi.fn()
 const charts = vi.hoisted(() => [] as uPlot[])
 
 vi.mock('uplot', async (importOriginal) => {
@@ -40,7 +41,8 @@ beforeAll(async () => {
   })
   const context = new Proxy({} as Record<string | symbol, unknown>, {
     get: (target, key) => key in target ? target[key]
-      : key === 'measureText' ? () => ({ width: 10 }) : () => undefined,
+      : key === 'fillText' ? drawText
+      : key === 'measureText' ? (text: string) => ({ width: String(text).length * 6 }) : () => undefined,
   })
   HTMLCanvasElement.prototype.getContext = (() => context) as never
   modules = await import('../index')
@@ -192,7 +194,21 @@ describe('theme changes', () => {
   })
 })
 
-describe('table legend columns', () => {
+describe('time-series legends', () => {
+  it.each(['list', 'table'] as const)('keeps %s visibility toggles interactive', async legendFormat => {
+    const { TimeSeriesChart } = modules
+    const changed = vi.fn()
+    await render(<TimeSeriesChart data={lineData} series={lineSeries} legendFormat={legendFormat} onHiddenSeriesIdsChange={changed} />)
+    const toggle = host.querySelector<HTMLElement>(legendFormat === 'list' ? '.ck-legend-btn' : '.ck-legend-row')!
+    await act(async () => toggle.click())
+    expect(changed).toHaveBeenLastCalledWith(['a'])
+    expect(latest().series[1].show).toBe(false)
+    await act(async () => toggle.click())
+    expect(changed).toHaveBeenLastCalledWith([])
+    expect(latest().series[1].show).toBe(true)
+  })
+
+
   const headers = () => [...host.querySelectorAll('th')].map(cell => cell.textContent)
   const cells = () => [...host.querySelectorAll('td')].slice(1).map(cell => cell.textContent)
 
@@ -362,5 +378,124 @@ describe('re-creation', () => {
     expect(host.querySelectorAll('.uplot')).toHaveLength(1)
     await settle()
     expect(charts).toHaveLength(2)
+  })
+})
+
+describe('categorical series legends and bar labels', () => {
+  const categories = ['a', 'b', 'c']
+  const series = [{ id: 'latency', label: 'Latency', color: '#123456', values: [-5, null, 8] }]
+  const props = { categories, series }
+
+  it('keeps the mounted plot when the color key moves or disappears', async () => {
+    const { BarChart, ScatterChart } = modules
+    const formatters = { label: (s: string, ctx: { chartType: string }) => ctx.chartType + '/' + s }
+    await render(<BarChart {...props} />)
+    const first = latest()
+    expect(host.querySelector('ul')).toBeNull()
+    for (const position of ['left', 'right', 'top', 'bottom', 'none'] as const) {
+      await render(<BarChart {...props} legendPosition={position} formatters={formatters} />)
+      expect(latest()).toBe(first)
+      expect(host.contains(first.root)).toBe(true)
+      expect(host.querySelector('li')?.textContent).toBe(position === 'none' ? undefined : 'bar/Latency')
+    }
+    await render(<ScatterChart height="fill" series={[{ ...series[0], xs: [2], ys: [3] }]} legendPosition="right" formatters={formatters} />)
+    expect(host.querySelector('li')?.textContent).toBe('scatter/Latency')
+    expect(host.querySelector('li button')).toBeNull()
+  })
+
+  it('keeps scatter events tied to the same points when the legend changes', async () => {
+    const { ScatterChart } = modules
+    const points = [{ id: 'p', label: 'Points', color: 'red', xs: [1, 2], ys: [3, 4] }]
+    const hover = vi.fn()
+    for (const position of ['none', 'left', 'bottom'] as const) {
+      await render(<ScatterChart series={points} legendPosition={position} onDatumHover={hover} />)
+      expect(charts).toHaveLength(1)
+      const chart = latest()
+      hover.mockClear()
+      chart.over.dispatchEvent(new MouseEvent('mousemove', {
+        clientX: chart.valToPos(2, 'x'), clientY: chart.valToPos(4, 'y'),
+      }))
+      expect(hover).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ seriesId: 'p', datumIndex: 1, x: 2, y: 4 }))
+    }
+  })
+
+  it('restores the default range, preserves explicit bounds and formats only present values', async () => {
+    const { BarChart } = modules
+    const value = vi.fn((v: number, ctx: { purpose: string }) => ctx.purpose === 'label' ? 'value=' + v : String(v))
+    const formatters = { value }
+    await render(<BarChart {...props} formatters={formatters} />)
+    const initial = yRange()
+    expect(value.mock.calls.some(([, ctx]) => ctx.purpose === 'label')).toBe(false)
+    await render(<BarChart {...props} showValues yUnit="ms" formatters={formatters} />)
+    expect(value.mock.calls.filter(([, ctx]) => ctx.purpose === 'label').map(([v]) => v)).toEqual([-5, 8])
+    expect(value).toHaveBeenCalledWith(-5, expect.objectContaining({ purpose: 'label', seriesId: 'latency', unit: 'ms', axis: 'y' }))
+    expect(yRange()[0]).toBeLessThanOrEqual(initial[0]!)
+    expect(yRange()[1]).toBeGreaterThanOrEqual(initial[1]!)
+    await render(<BarChart {...props} showValues yMin={-5} yMax={8} />)
+    expect(yRange()).toEqual([-5, 8])
+    await render(<BarChart {...props} showValues={false} />)
+    expect(yRange()).toEqual(initial)
+  })
+
+  it('draws original segment values after formatter updates in both orientations', async () => {
+    const { BarChart } = modules
+    const stack = [...series, { ...series[0], id: 'other', values: [-4, null, 6] }]
+    for (const orientation of ['horizontal', 'vertical'] as const) {
+      for (const stacked of [true, false]) {
+        const previousCount = charts.length
+        for (const prefix of ['A', 'B']) {
+          drawText.mockClear()
+          await render(<BarChart categories={categories} series={stack} stacked={stacked} showValues orientation={orientation}
+            formatters={{ value: (v, ctx) => ctx.purpose === 'label' ? prefix + v : String(v) }} />)
+          const labels = new Set(drawText.mock.calls.map(([text]) => String(text)).filter(text => /^[AB]/.test(text)))
+          expect(labels).toEqual(new Set([-5, 8, -4, 6].map(v => prefix + v)))
+          expect(charts).toHaveLength(previousCount + 1)
+        }
+      }
+    }
+  })
+
+  it('reserves room for formatted ends and recomputes it on resize without drift', async () => {
+    const { BarChart } = modules
+    await render(<BarChart {...props} orientation="horizontal" showValues
+      formatters={{ value: (v, ctx) => ctx.purpose === 'label' ? `value=${v} ms` : String(v) }} />)
+    const chart = latest()
+    const initial = [chart.scales.x.min, chart.scales.x.max]
+    for (const width of [400, 380, 400]) {
+      chart.setSize({ width, height: 300 })
+      await settle()
+      expect(chart.valToPos(-5, 'x')).toBeGreaterThan(66)
+      expect(chart.bbox.width - chart.valToPos(8, 'x')).toBeGreaterThan(60)
+    }
+    expect([chart.scales.x.min, chart.scales.x.max]).toEqual(initial)
+    await render(<BarChart {...props} orientation="horizontal" showValues />)
+    expect(latest()).toBe(chart)
+    expect(chart.scales.x.min).toBeGreaterThan(initial[0]!)
+    expect(chart.scales.x.max).toBeLessThan(initial[1]!)
+  })
+
+  it('keeps hover and click identity after resizing and toggling labels', async () => {
+    const { BarChart } = modules
+    const click = vi.fn(), hover = vi.fn()
+    for (const showValues of [false, true, false]) {
+      await render(<BarChart {...props} orientation="horizontal" showValues={showValues} onDatumClick={click} onDatumHover={hover} />)
+      const chart = latest()
+      chart.setSize({ width: 280, height: 230 })
+      await settle()
+      const { width, height } = chart.bbox
+      chart.over.getBoundingClientRect = () => new DOMRect(0, 0, width, height)
+      const point = { clientX: chart.valToPos(-2, 'x'), clientY: chart.valToPos(0, 'y') }
+      click.mockClear()
+      hover.mockClear()
+      for (const type of ['mousemove', 'mousedown', 'mouseup', 'click']) {
+        chart.over.dispatchEvent(new MouseEvent(type, { ...point, bubbles: true }))
+      }
+      for (const callback of [click, hover]) {
+        expect(callback).toHaveBeenCalledTimes(1)
+        expect(callback).toHaveBeenCalledWith(expect.objectContaining({ seriesId: 'latency', datumIndex: 0, y: -5 }))
+      }
+      chart.over.dispatchEvent(new MouseEvent('mouseleave'))
+      expect(hover).toHaveBeenLastCalledWith(null)
+    }
   })
 })

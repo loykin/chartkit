@@ -1,11 +1,13 @@
 import { useRef } from 'react'
-import { ChartEmpty, ChartError, ChartLoader, useChartFormatters } from '../core'
+import { ChartEmpty, ChartError, ChartLoader, SeriesPlot, useChartFormatters } from '../core'
 import { BarCanvas } from './components/BarCanvas'
 import type { BarChartProps } from './types'
 
 export function BarChart({
   categories,
   series,
+  legendPosition = 'none',
+  showValues = false,
   height      = 300,
   orientation = 'vertical',
   stacked     = false,
@@ -34,15 +36,22 @@ export function BarChart({
   }
 
   return (
-    <div style={{ position: 'relative', width: '100%', minWidth: 0, height: height === 'fill' ? '100%' : undefined }}>
+    <SeriesPlot
+      containerRef={containerRef}
+      height={height}
+      chartType="bar"
+      series={series}
+      position={legendPosition}
+      formatters={formatters}
+    >
       {isLoading && <ChartLoader>{renderLoading?.()}</ChartLoader>}
-      <div ref={containerRef} style={{ width: '100%', height: height === 'fill' ? '100%' : undefined }} />
       <BarCanvas
         containerRef={containerRef}
         categories={categories}
         series={series}
         orientation={orientation}
         stacked={stacked}
+        showValues={showValues}
         height={height}
         xUnit={xUnit}
         yUnit={yUnit}
@@ -54,6 +63,6 @@ export function BarChart({
         onDatumClick={onDatumClick}
         onDatumHover={onDatumHover}
       />
-    </div>
+    </SeriesPlot>
   )
 }

@@ -27,4 +27,5 @@ export type {
   ChartTooltipRenderer,
   ChartKitProviderProps,
 } from './runtime'
-export type { LineStyle, AxisConfig, SelectionMode, SelectionResult, BaseChartProps, ChartDatumEvent, ChartStateRenderers, Threshold } from './types'
+export { SeriesPlot, LegendSwatch } from './components/SeriesPlot'
+export type { LegendPosition, LineStyle, AxisConfig, SelectionMode, SelectionResult, BaseChartProps, ChartDatumEvent, ChartStateRenderers, Threshold } from './types'

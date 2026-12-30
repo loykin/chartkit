@@ -1,6 +1,6 @@
 import type React from 'react'
 import type uPlot from 'uplot'
-import type { LineStyle, AxisConfig, SelectionMode, SelectionResult, BaseChartProps, ChartDatumEvent, Threshold } from '../core'
+import type { LegendPosition, LineStyle, AxisConfig, SelectionMode, SelectionResult, BaseChartProps, ChartDatumEvent, Threshold } from '../core'
 
 // uPlot's aligned data format:
 // [timestamps, series1, series2, ...]  — all arrays must be the same length.
@@ -10,7 +10,7 @@ export type AlignedData = uPlot.AlignedData
 // Re-export shared chart primitives from core so consumers can import from one place
 export type { LineStyle, AxisConfig, SelectionMode, SelectionResult, Threshold }
 
-export type LegendPosition = 'top' | 'bottom' | 'left' | 'right' | 'none'
+export type { LegendPosition }
 
 /**
  * 'list'  — colored labels in a row / column (default)

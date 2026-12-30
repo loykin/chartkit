@@ -64,6 +64,8 @@ src/
 - `ChartFormatters` — optional `value`, `time`, `label`, and `percentage` callbacks used by every chart with chart and display-purpose context
 - `ChartStateRenderers` — runtime-only `renderEmpty`, `renderLoading`, and `renderError` slots; charts expose only states that apply to them
 - `ChartDatumEvent` — runtime-only stable series identity, original datum index/value, and client coordinates for pointer interaction
+- `BarChart` and `ScatterChart` support a read-only `legendPosition` (default `'none'`) using the shared `LegendPosition` type and legend label formatter.
+- `BarChart.showValues` defaults to false. Grouped labels sit beyond bar ends and stacked labels inside each segment. Use `formatters.value` with purpose `label`. Drawing, labels and hit tests share bar geometry.
 - `BarSeriesConfig` / `ScatterSeriesConfig` — optional stable `id` used by datum events; index fallback preserves backward compatibility
 
 ## Styling
@@ -99,6 +101,15 @@ src/
 - `BaseChartProps` covers shared props — do not duplicate `height`, `isLoading`, etc.
 
 ## Verification
+
+### Regression prevention
+
+- For every bug, including regressions found during development or review, add a permanent automated test. Reproduce the failure before fixing it and confirm the same test passes afterward.
+- Trace shared code to its callers. Cover the affected behavior in other charts, including existing defaults and transitions such as enabling and disabling an option, resizing, or changing data and formatters.
+- Verify observable results. For rendering and interaction bugs, exercise the chart integration as well as any isolated calculation. Keep a reproducible playground case for visual issues.
+- Run the focused regression tests and the full `pnpm test` suite before committing. Investigate failures across the repository and preserve existing assertions unless the intended contract has changed.
+
+### Checks
 
 Run checks relevant to the change:
 
