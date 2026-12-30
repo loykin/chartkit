@@ -8,6 +8,7 @@ interface TooltipState {
   x:   number
   y:   number
   idx: number
+  visibleKey: string
 }
 
 interface PieCanvasProps {
@@ -54,15 +55,10 @@ function hitTest(
   const dist = Math.sqrt(dx * dx + dy * dy)
   if (dist < innerR || dist > outerR) return -1
 
-  let a = Math.atan2(dy, dx) + Math.PI / 2
-  if (a < 0) a += Math.PI * 2
-
-  for (let i = 0; i < angles.length; i++) {
-    const s = ((angles[i].start + Math.PI / 2) + Math.PI * 2) % (Math.PI * 2)
-    const e = ((angles[i].end   + Math.PI / 2) + Math.PI * 2) % (Math.PI * 2)
-    if (e >= s ? (a >= s && a < e) : (a >= s || a < e)) return i
-  }
-  return -1
+  // Keep the unwrapped interval used by buildAngles so a full circle has distinct endpoints.
+  const angle = Math.atan2(dy, dx)
+  const position = angle < -Math.PI / 2 ? angle + 2 * Math.PI : angle
+  return angles.findIndex(({ start, end }) => position >= start && position < end)
 }
 
 function sliceLabel(
@@ -331,18 +327,15 @@ export function PieCanvas({
 }: PieCanvasProps) {
   const wrapRef   = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
-  const [hovered, setHovered] = useState(-1)
   const [tooltip, setTooltip] = useState<TooltipState | null>(null)
   const hoveredRef = useRef(-1)
   const onSliceHoverRef = useRef(onSliceHover)
-  const onSliceClickRef = useRef(onSliceClick)
   onSliceHoverRef.current = onSliceHover
-  onSliceClickRef.current = onSliceClick
-  const visibleSliceKey = sliceIndices.join(':')
+  const visibleSliceKey = JSON.stringify(slices.map((slice, i) => [sliceIndices[i], slice.id]))
+  const hovered = tooltip?.visibleKey === visibleSliceKey ? tooltip.idx : -1
 
   useEffect(() => {
     hoveredRef.current = -1
-    setHovered(-1)
     setTooltip(null)
     onSliceHoverRef.current?.(null)
   }, [visibleSliceKey])
@@ -364,68 +357,53 @@ export function PieCanvas({
     return () => ro.disconnect()
   }, [redraw])
 
-  const getOuterR = useCallback(() => {
-    const canvas = canvasRef.current
-    if (!canvas) return 0
-    const ratio = labelPosition === 'outside' ? 0.62 : 0.82
-    return Math.min(canvas.offsetWidth, canvas.offsetHeight) / 2 * ratio
-  }, [labelPosition])
+  const total = sumPieValues(slices)
 
-  const handleMouseMove = useCallback((e: React.MouseEvent<HTMLCanvasElement>) => {
-    const canvas = canvasRef.current
-    if (!canvas) return
-    const rect   = canvas.getBoundingClientRect()
-    const mx     = e.clientX - rect.left
-    const my     = e.clientY - rect.top
-    const outerR = getOuterR()
-    const innerR = outerR * Math.max(0, Math.min(1, innerRadius))
-    const cx     = canvas.offsetWidth  / 2
-    const cy     = canvas.offsetHeight / 2
-    const angles = buildAngles(slices)
-    const idx    = hitTest(mx, my, cx, cy, outerR, innerR, angles)
+  function locate(e: React.MouseEvent<HTMLCanvasElement>) {
+    const canvas = e.currentTarget
+    const rect = canvas.getBoundingClientRect()
+    const x = e.clientX - rect.left
+    const y = e.clientY - rect.top
+    const cx = canvas.offsetWidth / 2
+    const cy = canvas.offsetHeight / 2
+    const outer = Math.min(cx, cy) * (labelPosition === 'outside' ? 0.62 : 0.82)
+    const inner = outer * Math.max(0, Math.min(1, innerRadius))
+    const idx = hitTest(x, y, cx, cy, outer, inner, buildAngles(slices))
+    return { x, y, idx, visibleKey: visibleSliceKey }
+  }
 
-    setHovered(idx)
-    setTooltip(idx >= 0 ? { x: mx, y: my, idx } : null)
-    if (idx !== hoveredRef.current) {
-      hoveredRef.current = idx
-      if (idx < 0) {
-        onSliceHoverRef.current?.(null)
-      } else {
-        const slice = slices[idx]
-        const total = sumPieValues(slices)
-        onSliceHoverRef.current?.({
-          slice,
-          sliceIndex: sliceIndices[idx],
-          percentage: total > 0 ? (normalizePieValue(slice.value) / total) * 100 : 0,
-          clientX: e.clientX,
-          clientY: e.clientY,
-        })
-      }
-    }
-  }, [slices, sliceIndices, innerRadius, getOuterR])
-
-  const handleMouseLeave = useCallback(() => {
-    hoveredRef.current = -1
-    setHovered(-1)
-    setTooltip(null)
-    onSliceHoverRef.current?.(null)
-  }, [])
-
-  const handleClick = useCallback((e: React.MouseEvent<HTMLCanvasElement>) => {
-    const idx = hoveredRef.current
-    if (idx < 0) return
+  function sliceEvent(idx: number, e: React.MouseEvent<HTMLCanvasElement>): PieSliceEvent {
     const slice = slices[idx]
-    const total = sumPieValues(slices)
-    onSliceClickRef.current?.({
+    return {
       slice,
       sliceIndex: sliceIndices[idx],
       percentage: total > 0 ? (normalizePieValue(slice.value) / total) * 100 : 0,
       clientX: e.clientX,
       clientY: e.clientY,
-    })
-  }, [slices, sliceIndices])
+    }
+  }
 
-  const total = sumPieValues(slices)
+  function handleMouseMove(e: React.MouseEvent<HTMLCanvasElement>) {
+    const hit = locate(e)
+    setTooltip(hit.idx >= 0 ? hit : null)
+    if (hit.idx !== hoveredRef.current) {
+      hoveredRef.current = hit.idx
+      onSliceHover?.(hit.idx < 0 ? null : sliceEvent(hit.idx, e))
+    }
+  }
+
+  function handleMouseLeave() {
+    if (hoveredRef.current < 0) return
+    hoveredRef.current = -1
+    setTooltip(null)
+    onSliceHover?.(null)
+  }
+
+  function handleClick(e: React.MouseEvent<HTMLCanvasElement>) {
+    if (!onSliceClick) return
+    const { idx } = locate(e)
+    if (idx >= 0) onSliceClick(sliceEvent(idx, e))
+  }
 
   return (
     <div ref={wrapRef} style={{ position: 'relative', width: '100%', height: height === 'fill' ? '100%' : undefined }}>
@@ -440,7 +418,7 @@ export function PieCanvas({
         onClick={handleClick}
       />
 
-      {tooltipEnabled && tooltip && tooltip.idx >= 0 && (() => {
+      {tooltipEnabled && tooltip && hovered >= 0 && (() => {
         const slice = slices[tooltip.idx]
         const percentage = total > 0 ? (normalizePieValue(slice.value) / total) * 100 : 0
         const originalIndex = sliceIndices[tooltip.idx]

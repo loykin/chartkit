@@ -1,69 +1,8 @@
 // @vitest-environment jsdom
 import { act } from 'react'
-import type { ReactElement } from 'react'
-import { createRoot } from 'react-dom/client'
-import type { Root } from 'react-dom/client'
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import type uPlot from 'uplot'
+import { describe, expect, it, vi } from 'vitest'
 import type { AlignedData, SeriesConfig, TooltipPayload } from '../time-series'
-
-const drawText = vi.fn()
-const charts = vi.hoisted(() => [] as uPlot[])
-
-vi.mock('uplot', async (importOriginal) => {
-  const { default: Real } = await importOriginal<{ default: typeof uPlot }>()
-  function Spy(...args: ConstructorParameters<typeof uPlot>) {
-    const chart = new Real(...args)
-    charts.push(chart)
-    return chart
-  }
-  return { default: Object.assign(Spy, Real) }
-})
-
-const settle = () => act(async () => { await new Promise(resolve => setTimeout(resolve, 60)) })
-const latest = () => charts[charts.length - 1]
-const yRange = () => [latest().scales.y.min, latest().scales.y.max]
-
-let root: Root
-let host: HTMLElement
-let modules: typeof import('../index')
-
-beforeAll(async () => {
-  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
-  vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }))
-  vi.stubGlobal('Path2D', class {
-    moveTo() {} lineTo() {} rect() {} arc() {} closePath() {} addPath() {} bezierCurveTo() {}
-  })
-  vi.stubGlobal('ResizeObserver', class {
-    constructor(private callback: (entries: unknown[]) => void) {}
-    observe() { this.callback([{ contentRect: { width: 400, height: 200 } }]) }
-    disconnect() {}
-  })
-  const context = new Proxy({} as Record<string | symbol, unknown>, {
-    get: (target, key) => key in target ? target[key]
-      : key === 'fillText' ? drawText
-      : key === 'measureText' ? (text: string) => ({ width: String(text).length * 6 }) : () => undefined,
-  })
-  HTMLCanvasElement.prototype.getContext = (() => context) as never
-  modules = await import('../index')
-})
-
-beforeEach(() => {
-  charts.length = 0
-  host = document.body.appendChild(document.createElement('div'))
-  root = createRoot(host)
-})
-
-afterEach(async () => {
-  await act(async () => root.unmount())
-  host.remove()
-  document.documentElement.removeAttribute('style')
-})
-
-async function render(element: ReactElement) {
-  await act(async () => root.render(element))
-  await settle()
-}
+import { charts, drawText, host, latest, modules, render, root, settle, yRange } from './chartHarness'
 
 const times = [1000, 1060, 1120]
 const lineData: AlignedData = [times, [50, 60, 70]]

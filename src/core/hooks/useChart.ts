@@ -48,7 +48,7 @@ export function useChart({ containerRef, getOptions, data, fillParent, preserveX
       }
       const opts = getOptions()
       opts.width  = width
-      if (height !== undefined) opts.height = height
+      if (fillParent && height !== undefined) opts.height = height
       chart       = new uPlot(opts, dataRef.current, container as HTMLElement)
       uRef.current = chart
       onReadyRef.current?.(chart)

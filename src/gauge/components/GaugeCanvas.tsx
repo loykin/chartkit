@@ -26,6 +26,7 @@ const SPAN_DEG   = 270
 function degToRad(d: number) { return d * RAD }
 
 function valueToAngle(v: number, min: number, max: number): number {
+  if (max <= min) return START_DEG
   const pct = Math.max(0, Math.min(1, (v - min) / (max - min)))
   return START_DEG + pct * SPAN_DEG
 }
@@ -57,6 +58,7 @@ function draw(
 
   const PAD    = 12
   const outerR = Math.min((w - PAD * 2) / 2, (h - PAD) / (1 + Math.sin(degToRad(135)))) * 0.92
+  if (outerR <= 0) return
   const innerR = outerR * (1 - arcWidth)
   const cx     = w / 2
   // place center so the bottom tips (at 135° and 45°) have PAD clearance

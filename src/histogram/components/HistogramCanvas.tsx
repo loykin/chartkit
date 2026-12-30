@@ -160,7 +160,7 @@ export function HistogramCanvas({
   )
 
   const chartRef = useChart({ containerRef, getOptions, data, fillParent: height === 'fill' })
-  useEffect(() => { chartRef.current?.redraw(true, true) }, [chartRef, formatters])
+  useEffect(() => { chartRef.current?.redraw(true, true) }, [chartRef, formatters, xUnit, yUnit, normalize])
 
   return null
 }

@@ -28,7 +28,14 @@ export function ScatterChart({
   if (error) return <ChartError message={error.message} height={height === 'fill' ? undefined : height}>{renderError?.(error)}</ChartError>
 
   const isEmpty = series.every(s => s.xs.length === 0)
-  if (isEmpty && !isLoading) {
+  if (isEmpty) {
+    if (isLoading) {
+      return (
+        <div style={{ position: 'relative', height: height === 'fill' ? '100%' : height }}>
+          <ChartLoader>{renderLoading?.()}</ChartLoader>
+        </div>
+      )
+    }
     return <ChartEmpty height={height}>{renderEmpty?.()}</ChartEmpty>
   }
 

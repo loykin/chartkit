@@ -84,9 +84,9 @@ export function selectionPlugin({ mode, onSelect }: SelectionPluginOptions): uPl
     selBox.style.display = 'none'
 
     const { x: endX, y: endY } = getOverlayCoords(e)
-    const dx = Math.abs(endX - drag.startX)
-    const dy = Math.abs(endY - drag.startY)
-    if (dx < 4 && dy < 4) return   // treat as a click, ignore
+    const dx = Math.abs(clampX(endX) - clampX(drag.startX))
+    const dy = Math.abs(clampY(endY) - clampY(drag.startY))
+    if ((mode !== 'y' && dx < 4) || (mode !== 'x' && dy < 4)) return
 
     const result: SelectionResult = {}
 

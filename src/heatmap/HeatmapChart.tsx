@@ -13,6 +13,8 @@ export function HeatmapChart({
   xTime      = true,
   locale,
   yUnit,
+  yMin,
+  yMax,
   palette,
   gridStyle,
   axisStyle,
@@ -44,10 +46,14 @@ export function HeatmapChart({
       <HeatmapCanvas
         containerRef={containerRef}
         binned={binned}
+        xBinSize={xBinSize}
+        yBinSize={yBinSize}
         height={height}
         xTime={xTime}
         locale={locale}
         yUnit={yUnit}
+        yMin={yMin}
+        yMax={yMax}
         palette={palette}
         gridStyle={gridStyle}
         axisStyle={axisStyle}

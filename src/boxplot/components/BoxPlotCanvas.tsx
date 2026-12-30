@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 import uPlot from 'uplot'
-import { useChart, resolveAxisStyles, makeAxisBorderPlugin, makeAxisSize, CHART_DEFAULT_LINE_WIDTH, formatNum, resolveAxisBounds } from '../../core'
+import { useChart, resolveAxisStyles, makeAxisBorderPlugin, makeAxisSize, CHART_DEFAULT_LINE_WIDTH, formatNum, resolveAxisBounds, resolveAxisRange } from '../../core'
 import type { AxisConfig, ChartFormatters, LineStyle } from '../../core'
 import { boxPlotPlugin } from '../utils/boxPlotPlugin'
 import type { BoxSeriesConfig } from '../types'
@@ -46,6 +46,7 @@ export function BoxPlotCanvas({
       }
     }
     if (!isFinite(lo)) return [0, 1]
+    if (lo === hi) return resolveAxisRange(lo, hi) as [number, number]
     const pad = (hi - lo) * 0.08
     return [lo - pad, hi + pad]
   }, [series])

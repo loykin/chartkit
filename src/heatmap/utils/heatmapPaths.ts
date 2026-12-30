@@ -7,7 +7,7 @@ import { countsToFillIndices } from './palette'
  * Expects u.data[seriesIdx] = [xs, ys, counts] (flat interleaved grid).
  * Uses Path2D batching per palette color for GPU-friendly fill calls.
  */
-export function heatmapPaths(palette: string[]): uPlot.Series.PathBuilder {
+export function heatmapPaths(palette: string[], xBinSize: number, yBinSize: number): uPlot.Series.PathBuilder {
   return (u, seriesIdx) => {
     uPlot.orient(
       u,
@@ -37,12 +37,10 @@ export function heatmapPaths(palette: string[]): uPlot.Series.PathBuilder {
         // Detect bin counts from the repeating layout (y inner, x outer)
         const yBinQty  = dlen - ys.lastIndexOf(ys[0])
         const xBinQty  = dlen / yBinQty
-        const yBinIncr = ys[1] - ys[0]
-        const xBinIncr = xs[yBinQty] - xs[0]
 
         // Uniform tile sizes in canvas px at current zoom
-        const xSize = valToPosX(xBinIncr, scaleX, xDim, xOff) - valToPosX(0, scaleX, xDim, xOff)
-        const ySize = valToPosY(yBinIncr, scaleY, yDim, yOff) - valToPosY(0, scaleY, yDim, yOff)
+        const xSize = valToPosX(xs[0] + xBinSize, scaleX, xDim, xOff) - valToPosX(xs[0], scaleX, xDim, xOff)
+        const ySize = valToPosY(ys[0] + yBinSize, scaleY, yDim, yOff) - valToPosY(ys[0], scaleY, yDim, yOff)
 
         // Pre-compute pixel offsets for every unique x and y bin
         const cys = ys

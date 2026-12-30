@@ -6,7 +6,8 @@ export default defineConfig({
     include:     ['src/**/*.test.{ts,tsx}'],
     coverage: {
       provider: 'v8',
-      include:  ['src/**/*.ts', '!src/**/*.test.ts', '!src/**/index.ts'],
+      include:  ['src/**/*.{ts,tsx}'],
+      exclude:  ['src/**/*.test.{ts,tsx}', 'src/**/__tests__/**', 'src/**/index.ts'],
     },
   },
 })

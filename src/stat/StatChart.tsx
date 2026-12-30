@@ -94,13 +94,13 @@ export function StatChart({
   const [renderedHeight, setRenderedHeight] = useState(isFill ? 120 : (height as number))
 
   useEffect(() => {
-    if (!isFill) return
+    if (!isFill || error) return
     const el = wrapRef.current
     if (!el) return
     const ro = new ResizeObserver(([entry]) => setRenderedHeight(entry.contentRect.height))
     ro.observe(el)
     return () => ro.disconnect()
-  }, [isFill])
+  }, [isFill, error])
 
   if (error) return <ChartError message={error.message} height={isFill ? undefined : (height as number)}>{renderError?.(error)}</ChartError>
 
