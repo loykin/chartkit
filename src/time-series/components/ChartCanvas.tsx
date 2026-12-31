@@ -3,7 +3,7 @@ import uPlot from 'uplot'
 import { useChart, selectionPlugin, withAlpha, makeAxisBorderPlugin, makeAxisSize, makeLineAxisSize, COMPACT_TICK_SIZE, COMPACT_TICK_GAP, resolveAxisStyles, CHART_DEFAULT_LINE_WIDTH, thresholdPlugin, makeAxisRange, pointerEventPlugin } from '../../core'
 import type { SeriesConfig, SelectionMode, SelectionResult, TimeSeriesMarker, TimeSeriesRegion, TimeSeriesSyncConfig } from '../types'
 import type { AxisConfig, ChartDatumEvent, ChartFormatters, LineStyle, Threshold } from '../../core'
-import { stackSeries } from '../utils/stackSeries'
+import type { SeriesLayout } from '../utils/stackSeries'
 import { resolveSpanGaps } from '../utils/spanGaps'
 import { clickPlugin } from '../plugins/clickPlugin'
 import { resolveTimeSeriesSync } from '../utils/sync'
@@ -28,7 +28,7 @@ interface ChartCanvasProps {
   gridStyle?:    LineStyle | false
   axisStyle?:    AxisConfig | false
   timeRange?:    [number, number]
-  barStack?:     boolean
+  layout:        SeriesLayout
   yUnit2?:       string
   y2Min?:        number
   y2Max?:        number
@@ -37,11 +37,9 @@ interface ChartCanvasProps {
   regions?:      readonly TimeSeriesRegion[]
   formatters:     ChartFormatters
   onSelect?:     (result: SelectionResult) => void
-  onReady?:      (chart: uPlot) => void
   onCursorMove?: (chart: uPlot, idx: number | null) => void
   onPlotClick?:  (chart: uPlot, left: number, top: number) => void
   onDraw?:       (chart: uPlot) => void
-  onSeriesVisibilityChange?: (index: number, visible: boolean) => void
   onMarkerClick?: (marker: TimeSeriesMarker) => void
   onRegionClick?: (region: TimeSeriesRegion) => void
   onMarkerHover?: (marker: TimeSeriesMarker | null) => void
@@ -67,7 +65,7 @@ export function ChartCanvas({
   gridStyle,
   axisStyle,
   timeRange,
-  barStack = false,
+  layout,
   yUnit2,
   y2Min,
   y2Max,
@@ -76,11 +74,9 @@ export function ChartCanvas({
   regions,
   formatters,
   onSelect,
-  onReady,
   onCursorMove,
   onPlotClick,
   onDraw,
-  onSeriesVisibilityChange,
   onMarkerClick,
   onRegionClick,
   onMarkerHover,
@@ -90,9 +86,10 @@ export function ChartCanvas({
 }: ChartCanvasProps) {
   const formattersRef = useRef(formatters)
   formattersRef.current = formatters
-  const onSeriesVisibilityChangeRef = useRef(onSeriesVisibilityChange)
-  onSeriesVisibilityChangeRef.current = onSeriesVisibilityChange
-  const hasSeriesVisibilityHandler = onSeriesVisibilityChange !== undefined
+  const dataRef = useRef(data)
+  dataRef.current = data
+  const visibilityRef = useRef(visibility)
+  visibilityRef.current = visibility
   const onMarkerClickRef = useRef(onMarkerClick)
   const onRegionClickRef = useRef(onRegionClick)
   onMarkerClickRef.current = onMarkerClick
@@ -111,13 +108,9 @@ export function ChartCanvas({
     const { mutedFgColor, axisColor, resolvedGrid, resolvedTicks, axisLineStyle } =
       resolveAxisStyles(gridStyle, axisStyle)
 
-    // Bar stacking: draw in reverse order (background → foreground)
-    const isBarStack    = barStack && series.some(s => s.type === 'bars')
-    const orderedSeries = isBarStack ? [...series].reverse() : series
-
     const uSeries: uPlot.Series[] = [
       {},  // x (timestamps)
-      ...orderedSeries.map((s) => {
+      ...layout.ordered.map((s, index) => {
         const type     = s.type ?? 'line'
         const isArea   = type === 'area'
         const isBars   = type === 'bars'
@@ -147,7 +140,7 @@ export function ChartCanvas({
           fill,
           dash:   s.dash,
           ...(!isBars && !isPoints && resolveSpanGaps(s.spanGaps)),
-          show:   true,
+          show:   visibilityRef.current[layout.toInputSeriesIndex(index + 1)],
           points: isBars
             ? { show: false }
             : {
@@ -299,10 +292,10 @@ export function ChartCanvas({
         })] : []),
         ...((hasDatumClickHandler || hasDatumHoverHandler) ? [pointerEventPlugin({
           resolve: (chart, event) => resolveTimeSeriesDatumEvent(chart, event, {
-            data,
+            data: dataRef.current,
             series,
-            toInputSeriesIndex: chartIndex => isBarStack ? series.length - chartIndex : chartIndex - 1,
-            stacked: isBarStack,
+            toInputSeriesIndex: layout.toInputSeriesIndex,
+            isStacked: layout.isStacked,
           }),
           onClick: event => onDatumClickRef.current?.(event),
           onHover: event => onDatumHoverRef.current?.(event),
@@ -319,29 +312,22 @@ export function ChartCanvas({
               },
             }]
           : []),
-        ...(hasSeriesVisibilityHandler
-          ? [{
-              hooks: {
-                setSeries: [(chart: uPlot, index: number | null) => {
-                  if (index == null || index === 0) return
-                  const inputIndex = isBarStack ? series.length - index + 1 : index
-                  onSeriesVisibilityChangeRef.current?.(inputIndex, chart.series[index]?.show !== false)
-                }],
-              },
-            }]
-          : []),
       ],
     }
-  }, [data, series, height, selectionMode, yUnit, yUnitDisplay, xShowDate, locale, syncId, syncSeries, yMin, yMax, yUnit2, y2Min, y2Max, gridStyle, axisStyle, timeRange, barStack, thresholds, markers, regions, handleOverlayHover, onSelect, onCursorMove, onPlotClick, onDraw, hasSeriesVisibilityHandler, hasDatumClickHandler, hasDatumHoverHandler])
+  }, [series, height, selectionMode, yUnit, yUnitDisplay, xShowDate, locale, syncId, syncSeries, yMin, yMax, yUnit2, y2Min, y2Max, gridStyle, axisStyle, timeRange, layout, thresholds, markers, regions, handleOverlayHover, onSelect, onCursorMove, onPlotClick, onDraw, hasDatumClickHandler, hasDatumHoverHandler])
 
-  const isStacked = barStack && data.length >= 3 && series.some(s => s.type === 'bars')
-  const visibilityKey = isStacked ? visibility.map(Number).join('') : ''
-  const resolvedData = useMemo<uPlot.AlignedData>(
-    () => isStacked ? stackSeries(data, [...visibilityKey].map(flag => flag === '1')) : data,
-    [data, isStacked, visibilityKey],
-  )
+  const resolvedData = useMemo(() => layout.project(data, visibility), [data, layout, visibility])
 
-  const chartRef = useChart({ containerRef, getOptions, data: resolvedData, fillParent: height === 'fill', preserveXRange: true, onReady })
+  const chartRef = useChart({ containerRef, getOptions, data: resolvedData, fillParent: height === 'fill', preserveXRange: timeRange ? 'fixed' : 'zoom' })
+
+  useEffect(() => {
+    const chart = chartRef.current
+    if (!chart) return
+    visibility.forEach((visible, input) => {
+      const index = layout.toChartSeriesIndex(input)
+      if (chart.series[index]?.show !== visible) chart.setSeries(index, { show: visible }, false)
+    })
+  }, [chartRef, layout, visibility])
 
   useEffect(() => {
     chartRef.current?.redraw(true, true)

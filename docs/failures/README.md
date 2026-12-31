@@ -20,6 +20,13 @@
 | 선택하지 않은 축의 움직임이 범위 변경을 일으킨다 | [I01 드래그](interaction.md#i01) |
 | 파이 한 조각의 호버·클릭이 누락된다 | [I02 전체 원](interaction.md#i02) · [I03 직접 클릭](interaction.md#i03) |
 | 파이 범례를 바꾼 뒤 이전 툴팁이 남거나 예외가 난다 | [I04 표시 목록 변경](interaction.md#i04) |
+| 대량 표본에서 RangeError가 발생한다 | [R13 통계](rendering.md#r13) |
+| 누적 옵션으로 선 값이나 다른 축의 값이 바뀐다 | [R14 혼합 계열](rendering.md#r14) |
+| 결측 게이지에 음수 막대가 생긴다 | [R15 결측](rendering.md#r15) |
+| 갱신 시 확대 구간이나 호버 대상이 바뀐다 | [R16 시간축 갱신](rendering.md#r16) |
+| 히스토그램 막대와 클릭 구간이 다르다 | [I05 구간](interaction.md#i05) |
+| 축 밖의 점이 선택되거나 일부 보이는 셀이 사라진다 | [I06 경계](interaction.md#i06) |
+| 부모 승인 전에 숨김 상태가 바뀌거나 그룹에 전달되지 않는다 | [I07 제어 상태](interaction.md#i07) · [I08 그룹](interaction.md#i08) |
 
 <a id="record"></a>
 ## 기록과 재검증

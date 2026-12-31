@@ -9,6 +9,7 @@
 
 | 변경 | 검증할 전환 | 시작할 테스트 |
 | --- | --- | --- |
+| 공통 계산과 표시 상태 | 혼합 계열과 이중 축, 부모의 변경 보류, 그룹 간 격리, 대량 데이터, 구간 경계 | [chartContracts](../../src/__tests__/chartContracts.test.tsx) |
 | 공통 상태·슬롯 | 로딩 → 정상 → 오류 → 빈 상태(지원 시) → 복구 → 해제. StrictMode에서 관찰자가 남지 않아야 한다. | [chartLifecycle](../../src/__tests__/chartLifecycle.test.tsx), 전체 11종 |
 | `useChart` | 연속 resize, `fill` → 고정, 재생성 후 Canvas 수와 높이 | [chartLifecycle](../../src/__tests__/chartLifecycle.test.tsx), uPlot 7종 |
 | 시간축·선택 | 반대 축 이동, 역방향·경계 밖 드래그, 해제 중단, 캔들 교체, 시계열 재정렬 | [plotUpdates](../../src/__tests__/plotUpdates.test.tsx), 시계열·캔들스틱 |
@@ -54,5 +55,7 @@ pnpm build
 
 - **Stat / Gauge / Bar**에서 변화량 데이터, 방향, 누적, 값 표시를 전환하고 음수 막대의 클릭 결과를 확인한다.
 - **Pie / Donut**에서 하나만 남기고 호버한다. 원래 값과 표시 비율 100%를 구분한다.
+- **시간축**에서 포인터를 고정한 채 같은 시각의 값만 교체한다. 일반 호버와 고정 툴팁의 값, 드래그로 확대한 범위, 해당 시각 제거 후 해제를 각각 확인한다.
+- **Histogram**에서 구간 수와 백분율을 바꾸고, 짧은 막대의 오른쪽 절반을 클릭해 Last bin을 확인한다.
 - **Heatmap**에서 x와 y 셀 크기를 바꾼 뒤 범위 끝의 셀과 눈금을 확인한다.
 - **height="fill"**에서 부모 크기를 바꾸고 **States**에서 로딩·오류·빈 상태를 확인한다.

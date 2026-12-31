@@ -4,12 +4,13 @@ import type { AlignedData } from '../types'
 export interface StackSource {
   /** Original values; the chart itself holds cumulative stack tops. */
   data: AlignedData
+  isStacked: (input: number) => boolean
   toInputSeriesIndex: (chartSeriesIndex: number) => number
 }
 
 /**
  * Find the visible series closest to `top` (plot CSS pixels) at `datumIndex`.
- * A stacked series occupies the whole segment below its top, so a pointer inside
+ * A stacked bar occupies the segment between its baseline and tip, so a pointer inside
  * the segment is at distance zero.
  */
 export function findNearestChartSeries(
@@ -28,7 +29,7 @@ export function findNearestChartSeries(
 
     const end = chart.valToPos(value, scale)
     let start = end
-    if (stack) {
+    if (stack?.isStacked(stack.toInputSeriesIndex(chartIndex))) {
       const own = stack.data[stack.toInputSeriesIndex(chartIndex) + 1]?.[datumIndex]
       if (typeof own !== 'number' || !Number.isFinite(own)) continue
       start = chart.valToPos(value - own, scale)

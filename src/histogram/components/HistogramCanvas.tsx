@@ -1,15 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 import uPlot from 'uplot'
+import type { BinResult } from '../types'
+import { binRange, binRect } from '../utils/binLayout'
 import { useChart, withAlpha, makeAxisBorderPlugin, makeAxisSize, pointerEventPlugin, resolveAxisStyles, CHART_DEFAULT_LINE_WIDTH, formatNum } from '../../core'
 import type { AxisConfig, ChartDatumEvent, ChartFormatters, LineStyle } from '../../core'
 import { resolveHistogramDatumEvent } from '../utils/datumEvent'
 
 interface HistogramCanvasProps {
   containerRef: React.RefObject<HTMLDivElement | null>
-  /** Left edges of each bin */
-  edges:        number[]
-  /** Count or percentage (0–100) per bin */
-  counts:       number[]
+  bins:         BinResult
   height:       number | 'fill'
   color:        string
   fillOpacity:  number
@@ -29,8 +28,7 @@ interface HistogramCanvasProps {
 
 export function HistogramCanvas({
   containerRef,
-  edges,
-  counts,
+  bins,
   height,
   color,
   fillOpacity,
@@ -47,7 +45,6 @@ export function HistogramCanvas({
   onDatumHover,
 }: HistogramCanvasProps) {
   // Use refs for formatter-only values so they don't trigger chart recreation.
-  // normalize/xUnit/yUnit only affect tick labels — setData + redraw is enough.
   const normalizeRef = useRef(normalize)
   normalizeRef.current = normalize
   const xUnitRef = useRef(xUnit)
@@ -59,13 +56,11 @@ export function HistogramCanvas({
   const onDatumClickRef = useRef(onDatumClick)
   const onDatumHoverRef = useRef(onDatumHover)
   const idRef = useRef(id)
-  const edgesRef = useRef(edges)
-  const countsRef = useRef(counts)
+  const binsRef = useRef(bins)
   onDatumClickRef.current = onDatumClick
   onDatumHoverRef.current = onDatumHover
   idRef.current = id
-  edgesRef.current = edges
-  countsRef.current = counts
+  binsRef.current = bins
   const hasDatumEvents = onDatumClick !== undefined || onDatumHover !== undefined
 
   const getOptions = useCallback((): uPlot.Options => {
@@ -108,9 +103,9 @@ export function HistogramCanvas({
       height:    height === 'fill' ? 300 : height,
       drawOrder: ['axes', 'series'] as uPlot.DrawOrderKey[],
       legend:    { show: false },
-      cursor:    { drag: { x: false, y: false } },
+      cursor:    { points: { show: false }, drag: { x: false, y: false } },
       scales: {
-        x: { time: false },
+        x: { time: false, range: () => binRange(binsRef.current) },
         y: { range: [yMin ?? 0, yMax ?? null] as [number, number | null] },
       },
       series: [
@@ -121,7 +116,18 @@ export function HistogramCanvas({
           fill:   withAlpha(color, fillOpacity),
           width:  0,
           points: { show: false },
-          paths:  uPlot.paths.bars?.({ size: [1, Infinity], align: 1 }),
+          paths: chart => {
+            const bins = binsRef.current
+            const fill = new Path2D()
+            const ratio = uPlot.pxRatio
+            bins.counts.forEach((count, i) => {
+              if (!count) return
+              const { left, right, top, bottom } = binRect(chart, bins, i)
+              fill.rect(chart.bbox.left + left * ratio, chart.bbox.top + top * ratio,
+                (right - left) * ratio, (bottom - top) * ratio)
+            })
+            return { fill }
+          },
         },
       ],
       axes: [
@@ -145,7 +151,7 @@ export function HistogramCanvas({
       plugins: [
         makeAxisBorderPlugin(axisLineStyle, axisColor, CHART_DEFAULT_LINE_WIDTH),
         ...(hasDatumEvents ? [pointerEventPlugin({
-          resolve: (chart, event) => resolveHistogramDatumEvent(chart, event, idRef.current, edgesRef.current, countsRef.current),
+          resolve: (chart, event) => resolveHistogramDatumEvent(chart, event, idRef.current, binsRef.current),
           onClick: event => onDatumClickRef.current?.(event),
           onHover: event => onDatumHoverRef.current?.(event),
         })] : []),
@@ -155,8 +161,8 @@ export function HistogramCanvas({
   }, [height, color, fillOpacity, yMin, yMax, gridStyle, axisStyle, hasDatumEvents])
 
   const data = useMemo<uPlot.AlignedData>(
-    () => [edges, counts],
-    [edges, counts],
+    () => [bins.edges, bins.counts],
+    [bins],
   )
 
   const chartRef = useChart({ containerRef, getOptions, data, fillParent: height === 'fill' })

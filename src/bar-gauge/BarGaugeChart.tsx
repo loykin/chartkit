@@ -31,7 +31,7 @@ export function BarGaugeChart({
           ? '#6388f2'
           : resolveThresholdColor(geometry.value, item.thresholds ?? [], '#6388f2'))
         const formattedValue = geometry.value == null ? '—' : formatters.value?.(geometry.value, { chartType: 'bar-gauge', purpose: 'label', seriesId: item.id, seriesLabel: item.label, unit }) ?? formatNum(geometry.value, unit)
-        const formattedPercent = formatters.percentage?.(geometry.valuePercent, { chartType: 'bar-gauge', purpose: 'label', seriesId: item.id, seriesLabel: item.label, unit: '%' }) ?? `${geometry.valuePercent.toFixed(1)}%`
+        const formattedPercent = geometry.value == null ? '—' : formatters.percentage?.(geometry.valuePercent, { chartType: 'bar-gauge', purpose: 'label', seriesId: item.id, seriesLabel: item.label, unit: '%' }) ?? `${geometry.valuePercent.toFixed(1)}%`
         const display = renderValue?.(item, formattedValue, formattedPercent) ?? (valueDisplay === 'both' ? `${formattedValue} · ${formattedPercent}` : valueDisplay === 'percent' ? formattedPercent : valueDisplay === 'value' ? formattedValue : null)
         return <ItemContainer key={item.id} item={item} onItemClick={onItemClick}>
           <div style={{ height: '100%', display: 'flex', flexDirection: vertical ? 'column' : 'row', alignItems: vertical ? 'stretch' : 'center', gap: 8 }}>

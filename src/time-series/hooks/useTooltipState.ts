@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { clearTimeCursor, timestampIndex } from '../../core/utils/timeCursor'
+import type { SeriesLayout } from '../utils/stackSeries'
 import type uPlot from 'uplot'
 import type { AlignedData, TooltipCursor } from '../types'
 import { findNearestChartSeries } from '../utils/nearestSeries'
@@ -13,9 +15,7 @@ export interface TooltipState extends Omit<TooltipCursor, 'nearestItem'> {
 interface TooltipStateOptions {
   data: AlignedData
   pinnable: boolean
-  stacked: boolean
-  toChartSeriesIndex: (index: number) => number
-  updateValues: (chart: uPlot, dataIndex: number | null) => void
+  layout: SeriesLayout
 }
 
 function readTooltip(
@@ -23,12 +23,11 @@ function readTooltip(
   datumIndex: number,
   left: number,
   top: number,
-  { data, stacked, toChartSeriesIndex }: TooltipStateOptions,
+  { data, layout }: TooltipStateOptions,
 ): TooltipState {
-  // The stacked draw order is a reversal, so the same mapping converts in both directions.
-  const toInputSeriesIndex = (chartIndex: number) => toChartSeriesIndex(chartIndex) - 1
+  const { toInputSeriesIndex, isStacked } = layout
   const nearestChartIndex = findNearestChartSeries(
-    chart, datumIndex, top, stacked ? { data, toInputSeriesIndex } : undefined,
+    chart, datumIndex, top, { data, toInputSeriesIndex, isStacked },
   )
   const nearestItemIndex = nearestChartIndex === undefined
     ? undefined
@@ -55,7 +54,6 @@ export function useTooltipState(options: TooltipStateOptions) {
   const [pinnedState, setPinnedState] = useState(false)
   const tooltipRef = useRef<TooltipState | null>(null)
   const pinnedRef = useRef(false)
-  const pinnedDataRef = useRef<AlignedData | null>(null)
   const isPinned = () => pinnedRef.current && optionsRef.current.pinnable
 
   const show = useCallback((next: TooltipState | null) => {
@@ -70,7 +68,6 @@ export function useTooltipState(options: TooltipStateOptions) {
 
   const handleCursorMove = useCallback((chart: uPlot, datumIndex: number | null) => {
     if (isPinned()) return
-    optionsRef.current.updateValues(chart, datumIndex)
     const left = chart.cursor.left ?? -1
     const top = chart.cursor.top ?? -1
     show(left < 0 || datumIndex === null
@@ -90,8 +87,6 @@ export function useTooltipState(options: TooltipStateOptions) {
     const datumIndex = chart.posToIdx(left)
     const next = readTooltip(chart, datumIndex, left, top, optionsRef.current)
     const willPin = !isPinned() && next.nearestItemIndex !== undefined
-    optionsRef.current.updateValues(chart, datumIndex)
-    pinnedDataRef.current = optionsRef.current.data
     setPinned(willPin)
     show(next)
   }, [setPinned, show])
@@ -101,33 +96,34 @@ export function useTooltipState(options: TooltipStateOptions) {
     const current = tooltipRef.current
     if (!isPinned() || !current || current.timestamp === null) return
 
-    const { data, updateValues } = optionsRef.current
+    const { data } = optionsRef.current
     const { timestamp } = current
-    const datumIndex = data[0].indexOf(timestamp as never)
+    const datumIndex = timestampIndex(data[0], timestamp, current.datumIndex)
+    const release = () => {
+      // A pending uPlot cursor refresh must not reopen an expired pin as a new hover.
+      clearTimeCursor(chart)
+      unpin()
+    }
     const { min, max } = chart.scales.x
     if (datumIndex < 0 || min == null || max == null || timestamp < min || timestamp > max) {
-      unpin()
+      release()
       return
     }
 
     const top = Math.min(current.y - current.plotTop, chart.over.offsetHeight)
     const next = readTooltip(chart, datumIndex, chart.valToPos(timestamp, 'x'), top, optionsRef.current)
     if (next.nearestItemIndex === undefined) {
-      unpin()
+      release()
       return
     }
     // Rescaling must not switch a pinned `nearest` tooltip to another visible series.
     const pinnedChartIndex = current.nearestItemIndex === undefined
       ? -1
-      : optionsRef.current.toChartSeriesIndex(current.nearestItemIndex + 1)
+      : optionsRef.current.layout.toChartSeriesIndex(current.nearestItemIndex)
     if (chart.series[pinnedChartIndex]?.show && data[(current.nearestItemIndex ?? -1) + 1]?.[datumIndex] != null) {
       next.nearestItemIndex = current.nearestItemIndex
     }
 
-    if (pinnedDataRef.current !== data) {
-      pinnedDataRef.current = data
-      updateValues(chart, datumIndex)
-    }
     const changed = (Object.keys(next) as (keyof TooltipState)[]).some(key => next[key] !== current[key])
     if (changed) show(next)
   }, [show, unpin])

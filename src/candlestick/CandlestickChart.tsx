@@ -1,9 +1,9 @@
 import { useCallback, useRef, useState } from 'react'
 import type uPlot from 'uplot'
 import { ChartEmpty, ChartError, ChartLoader, DefaultChartTooltip, useChartFormatters, useChartKitDefaults } from '../core'
-import type { SelectionResult } from '../core'
+import { useTimeSelection } from '../core/hooks/useTimeSelection'
 import { CandlestickCanvas } from './components/CandlestickCanvas'
-import type { CandlestickChartProps, CandlestickDataPoint, CandlestickTooltipPayload } from './types'
+import type { CandlestickChartProps, CandlestickTooltipPayload } from './types'
 
 function defaultFormatValue(value: number, locale?: string): string {
   return value.toLocaleString(locale, { maximumFractionDigits: 4 })
@@ -41,33 +41,25 @@ export function CandlestickChart({
   const containerRef = useRef<HTMLDivElement>(null)
   const formatters = useChartFormatters(formatterOverrides)
   const { renderTooltip: renderDefaultTooltip } = useChartKitDefaults()
-  const [activeCandle, setActiveCandle] = useState<CandlestickDataPoint | null>(null)
-  const [tooltipPayload, setTooltipPayload] = useState<CandlestickTooltipPayload | null>(null)
-  const renderTooltipRef = useRef(renderTooltip)
-  renderTooltipRef.current = renderTooltip
+  const [cursor, setCursor] = useState<Omit<CandlestickTooltipPayload, 'candle'> | null>(null)
+  const candle = cursor && data[cursor.datumIndex]
+  const tooltipPayload = cursor && candle ? { ...cursor, candle } : null
 
   const handleCursorMove = useCallback((chart: uPlot, idx: number | null) => {
-    const candle = idx === null ? null : (data[idx] ?? null)
-    setActiveCandle(candle)
-
     const left = chart.cursor.left ?? -1
     const top = chart.cursor.top ?? -1
-    if (!candle || left < 0 || idx === null) {
-      setTooltipPayload(null)
+    if (left < 0 || idx === null) {
+      setCursor(null)
       return
     }
-    setTooltipPayload({
-      candle,
+    setCursor({
       datumIndex: idx,
       x: left + (chart.over.offsetLeft ?? 0),
       y: top + (chart.over.offsetTop ?? 0),
     })
-  }, [data])
+  }, [])
 
-  const handleSelect = useCallback((result: SelectionResult) => {
-    if (result.xRange) onTimeRangeChange?.(result.xRange)
-    onSelect?.({ timeRange: result.xRange, yRange: result.yRange })
-  }, [onSelect, onTimeRangeChange])
+  const { range, handleSelect } = useTimeSelection(timeRange, onSelect, onTimeRangeChange)
 
   if (error) return <ChartError message={error.message} height={height === 'fill' ? undefined : height}>{renderError?.(error)}</ChartError>
 
@@ -75,7 +67,7 @@ export function CandlestickChart({
     return <ChartEmpty height={height}>{renderEmpty?.()}</ChartEmpty>
   }
 
-  const current = activeCandle ?? data[data.length - 1]
+  const current = tooltipPayload?.candle ?? data[data.length - 1]
   const unit = yUnit ? ` ${yUnit}` : ''
 
   return (
@@ -100,8 +92,8 @@ export function CandlestickChart({
         <div ref={containerRef} style={{ width: '100%', height: height === 'fill' ? '100%' : undefined }} />
         {tooltip && tooltipPayload && (
           <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 30, overflow: 'visible' }}>
-            {renderTooltipRef.current
-              ? renderTooltipRef.current(tooltipPayload)
+            {renderTooltip
+              ? renderTooltip(tooltipPayload)
               : (() => {
                   const entries = ([
                     ['open', tooltipPayload.candle.open],
@@ -155,7 +147,7 @@ export function CandlestickChart({
           gridStyle={gridStyle}
           axisStyle={axisStyle}
           selectionMode={selectionMode}
-          timeRange={timeRange}
+          timeRange={range}
           onSelect={handleSelect}
           onCursorMove={handleCursorMove}
           formatters={formatters}

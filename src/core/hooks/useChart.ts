@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import uPlot from 'uplot'
+import { clearTimeCursor, timestampIndex } from '../utils/timeCursor'
 import { useThemeVersion } from './useThemeVersion'
 
 interface UseChartOptions {
@@ -8,9 +9,7 @@ interface UseChartOptions {
   data:         uPlot.AlignedData
   fillParent?:  boolean
   /** Keep the current x range when data changes without a chart re-create */
-  preserveXRange?: boolean
-  /** Called once after the chart is created */
-  onReady?:     (chart: uPlot) => void
+  preserveXRange?: 'fixed' | 'zoom'
 }
 
 /**
@@ -22,13 +21,11 @@ interface UseChartOptions {
  *   or when a theme token changes.
  * - Destroys the chart on unmount.
  */
-export function useChart({ containerRef, getOptions, data, fillParent, preserveXRange = false, onReady }: UseChartOptions) {
+export function useChart({ containerRef, getOptions, data, fillParent, preserveXRange }: UseChartOptions) {
   const uRef        = useRef<uPlot | null>(null)
   const dataRef     = useRef(data)
-  const onReadyRef  = useRef(onReady)
   const sizeRef     = useRef<{ width: number; height?: number } | null>(null)
   const themeVersion = useThemeVersion()
-  onReadyRef.current = onReady
 
   // Keep latest data ref without triggering re-create
   dataRef.current = data
@@ -51,7 +48,6 @@ export function useChart({ containerRef, getOptions, data, fillParent, preserveX
       if (fillParent && height !== undefined) opts.height = height
       chart       = new uPlot(opts, dataRef.current, container as HTMLElement)
       uRef.current = chart
-      onReadyRef.current?.(chart)
     }
 
     ro = new ResizeObserver((entries) => {
@@ -95,12 +91,21 @@ export function useChart({ containerRef, getOptions, data, fillParent, preserveX
     const chart = uRef.current
     if (!chart || chart.data === data) return
     const { min, max } = chart.scales.x
-    if (!preserveXRange || min == null || max == null) {
+    const previous = chart.data[0]
+    // A stationary pointer remains active across refreshes of the same time series.
+    const index = chart.cursor.idx
+    if (preserveXRange && index != null && timestampIndex(data[0], previous[index], index) < 0) {
+      clearTimeCursor(chart)
+    }
+    const zoomed = preserveXRange === 'zoom' && previous.length > 1
+      && (min !== previous[0] || max !== previous[previous.length - 1])
+    if ((!zoomed && preserveXRange !== 'fixed') || min == null || max == null) {
       chart.setData(data)
       return
     }
     chart.batch(() => {
-      chart.setData(data, false)
+      // uPlot also refreshes cursor indices in setData. Restore the range in the same batch.
+      chart.setData(data)
       chart.setScale('x', { min, max })
     })
   }, [data, preserveXRange])

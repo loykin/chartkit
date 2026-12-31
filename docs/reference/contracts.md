@@ -27,7 +27,7 @@
 | 막대 | 양수와 음수는 0에서 각 방향으로 쌓는다. 이벤트와 `showValues`는 원래 조각 값이다. 묶음은 끝 바깥, 누적은 조각 안에 표시하며 공간이 부족하면 생략한다. |
 | 산점도 | `pointSize`는 CSS 픽셀 단위 지름이다. `xs[i]`와 `ys[i]`가 한 점이다. |
 | 막대·산점도 | `LegendPosition`을 쓰는 읽기 전용 범례의 기본값은 `'none'`이다. 막대의 `showValues` 기본값은 `false`다. |
-| 히스토그램 | `normalize`를 켜면 화면과 이벤트의 y값은 전체 표본 대비 백분율이고 x값은 구간 왼쪽 경계다. |
+| 히스토그램 | `normalize`를 켜면 화면과 이벤트의 y값은 유한한 표본 대비 백분율이고 x값은 구간 왼쪽 경계다. |
 | 히트맵 | `binHeatmap`은 x 열 안에서 y가 변하는 순서로 셀을 반환한다. 한 행이나 한 열에서도 입력한 셀 크기를 사용한다. |
 | 파이 | `hiddenSliceIds`와 `onHiddenSliceIdsChange`는 ID 기준이다. 표시된 양의 유한값만 합산한다. 이벤트의 `sliceIndex`는 숨김 처리 전 입력 순서다. |
 | 막대 게이지 | `BarGaugeItem`은 고유 ID와 이미 집계한 값, 라벨, 선택적 범위·색·임계값을 가진다. 표시 길이를 제한해도 클릭에는 원본 항목을 전달한다. |
@@ -36,6 +36,7 @@
 
 - `AlignedData`는 `[timestamps, series1, series2, ...]`이며 배열 길이가 같다. 시간은 Unix 초다.
   `SeriesConfig`의 `label`과 `color`는 표시용이고 `id`가 있으면 그 값이 계열을 식별한다.
+  `barStack`은 막대만 축별·부호별로 누적한다. 선·면·점의 원본 값과 이벤트 식별자를 유지한다.
   `spanGaps=true`는 결측 구간을 연결하고 숫자는 연결할 수 있는 최대 초 간격이다.
 - `hiddenSeriesIds`와 `onHiddenSeriesIdsChange`로 표시 상태를 제어한다. ID가 없는 계열은 내부 인덱스로 관리한다.
   표 범례의 `legendColumns`는 `LegendColumn` 통계인 `min`, `max`, `avg`, `last`, `total`을 선택한다.

@@ -11,6 +11,7 @@ describe('coordinate chart datum events', () => {
   it('resolves the nearest scatter point', () => {
     const chart = {
       over: { getBoundingClientRect: () => ({ left: 0, top: 0 }) },
+      scales: { x: {}, y: {} },
       series: [{}, { show: true }],
       valToPos: (value: number) => value,
     } as unknown as uPlot
@@ -43,15 +44,26 @@ describe('coordinate chart datum events', () => {
     expect(result).toMatchObject({ seriesId: 'api', datumIndex: 0, x: 'Jan', y: 25 })
   })
 
+  it('includes the painted edge of a short histogram bar', () => {
+    const chart = {
+      over: { getBoundingClientRect: () => ({ left: 0, top: 0 }) },
+      posToVal: () => 0.8,
+      valToPos: (value: number) => 100 - 2.7 * value,
+    } as unknown as uPlot
+    const bins = { edges: [0], counts: [1], binWidth: 1 }
+    expect(resolveHistogramDatumEvent(chart, pointer(1, 97), 'a', bins)?.y).toBe(1)
+    expect(resolveHistogramDatumEvent(chart, pointer(1, 96), 'a', bins)).toBeNull()
+  })
+
   it('resolves a histogram bin using its configured identity', () => {
     const chart = {
       over: { getBoundingClientRect: () => ({ left: 0, top: 0 }) },
-      posToIdx: () => 1,
+      posToVal: () => 15,
       valToPos: (value: number) => 100 - value,
     } as unknown as uPlot
 
     expect(resolveHistogramDatumEvent(
-      chart, pointer(20, 70), 'latency', [0, 10, 20], [5, 40, 10],
+      chart, pointer(20, 70), 'latency', { edges: [0, 10, 20], counts: [5, 40, 10], binWidth: 10 },
     )).toMatchObject({ seriesId: 'latency', datumIndex: 1, x: 10, y: 40 })
   })
 })

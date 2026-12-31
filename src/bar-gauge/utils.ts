@@ -23,8 +23,8 @@ export function getBarGaugeGeometry(item: BarGaugeItem, defaultMin = 0, defaultM
   }
 
   const toPercent = (input: number) => clamp(((input - min) / (max - min)) * 100)
-  const valuePercent = value == null ? 0 : toPercent(value)
   const zeroPercent = toPercent(0)
+  const valuePercent = value == null ? zeroPercent : toPercent(value)
   return {
     min, max, value, valuePercent, zeroPercent,
     segmentStart: Math.min(valuePercent, zeroPercent),

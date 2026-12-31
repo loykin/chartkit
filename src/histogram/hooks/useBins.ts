@@ -1,35 +1,25 @@
 import { useMemo } from 'react'
+import { numberStats } from '../../core/utils/numberStats'
 import type { BinResult } from '../types'
+import { binIndex, binRange } from '../utils/binLayout'
 
-/**
- * Computes histogram bins from raw values.
- *
- * Always returns raw counts. Normalization (percentage / relative frequency)
- * is the caller's responsibility so this hook stays pure and stable.
- *
- * Default bin count: Sturges rule — ceil(log₂(n) + 1)
- */
-export function useBins(values: number[], binCount?: number): BinResult {
+export function useBins(values: number[], binCount?: number, normalize = false): BinResult {
   return useMemo(() => {
-    if (!values.length) return { edges: [], counts: [], binWidth: 0 }
+    const { min, max, count } = numberStats(values)
+    if (!count) return { edges: [], counts: [], binWidth: 0 }
 
-    const n   = values.length
-    const min = Math.min(...values)
-    const max = Math.max(...values)
-
-    // Avoid division by zero when all values are identical
-    const range    = max - min || 1
-    const k        = Math.max(1, binCount ?? Math.ceil(Math.log2(n) + 1))
-    const binWidth = range / k
-
-    const edges  = Array.from({ length: k }, (_, i) => min + i * binWidth)
+    const k = Math.max(1, binCount && Number.isFinite(binCount) ? Math.floor(binCount) : Math.ceil(Math.log2(count) + 1))
+    const binWidth = (max - min || 1) / k
+    const edges = Array.from({ length: k }, (_, i) => min + i * binWidth)
     const counts = new Array<number>(k).fill(0)
-
-    for (const v of values) {
-      const idx = Math.min(Math.floor((v - min) / binWidth), k - 1)
-      counts[idx]++
+    const bins = { edges, counts, binWidth }
+    const upper = binRange(bins)[1]
+    for (const value of values) {
+      if (Number.isFinite(value)) counts[binIndex(bins, Math.min(value, upper))]++
     }
-
-    return { edges, counts, binWidth }
-  }, [values, binCount])
+    if (normalize) {
+      for (let i = 0; i < k; i++) counts[i] = counts[i] / count * 100
+    }
+    return bins
+  }, [values, binCount, normalize])
 }

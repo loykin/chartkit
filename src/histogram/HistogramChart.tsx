@@ -29,18 +29,11 @@ export function HistogramChart({
 }: HistogramProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const formatters = useChartFormatters(formatterOverrides)
-  const { edges, counts } = useBins(values, bins)
-
-  // Convert raw counts → percentage (0–100) when normalize=true.
-  // The conversion happens here so HistogramCanvas stays unaware of normalize logic.
-  const n = values.length
-  const displayCounts = normalize && n > 0
-    ? counts.map(c => (c / n) * 100)
-    : counts
+  const distribution = useBins(values, bins, normalize)
 
   if (error) return <ChartError message={error.message} height={height === 'fill' ? undefined : height}>{renderError?.(error)}</ChartError>
 
-  if (!values.length && !isLoading) {
+  if (!distribution.edges.length && !isLoading) {
     return <ChartEmpty height={height}>{renderEmpty?.()}</ChartEmpty>
   }
 
@@ -48,11 +41,10 @@ export function HistogramChart({
     <div style={{ position: 'relative', width: '100%', minWidth: 0, height: height === 'fill' ? '100%' : undefined }}>
       {isLoading && <ChartLoader>{renderLoading?.()}</ChartLoader>}
       <div ref={containerRef} style={{ width: '100%', height: height === 'fill' ? '100%' : undefined }} />
-      {edges.length > 0 && (
+      {distribution.edges.length > 0 && (
         <HistogramCanvas
           containerRef={containerRef}
-          edges={edges}
-          counts={displayCounts}
+          bins={distribution}
           height={height}
           color={color}
           fillOpacity={fillOpacity}

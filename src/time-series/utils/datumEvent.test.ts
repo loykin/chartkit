@@ -22,6 +22,7 @@ describe('resolveTimeSeriesDatumEvent', () => {
         { id: 'cpu', label: 'CPU', color: 'blue' },
         { id: 'memory', label: 'Memory', color: 'green' },
       ],
+      isStacked: () => false,
       toInputSeriesIndex: index => index - 1,
     })
 
@@ -37,6 +38,7 @@ describe('resolveTimeSeriesDatumEvent', () => {
         { label: 'CPU', color: 'blue' },
         { label: 'Memory', color: 'green' },
       ],
+      isStacked: () => false,
       toInputSeriesIndex: index => 2 - index,
     })
 

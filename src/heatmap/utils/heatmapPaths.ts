@@ -1,3 +1,4 @@
+import { intersectsScale } from '../../core/utils/plotBounds'
 import uPlot from 'uplot'
 import { countsToFillIndices } from './palette'
 
@@ -59,8 +60,8 @@ export function heatmapPaths(palette: string[], xBinSize: number, yBinSize: numb
 
           // Skip cells outside the visible scale range
           if (
-            xs[i] < (scaleX.min ?? -Infinity) || xs[i] > (scaleX.max ?? Infinity) ||
-            ys[i] < (scaleY.min ?? -Infinity) || ys[i] > (scaleY.max ?? Infinity)
+            !intersectsScale(scaleX, xs[i], xBinSize) ||
+            !intersectsScale(scaleY, ys[i], yBinSize)
           ) continue
 
           rect(paths[fi], cxs[Math.floor(i / yBinQty)], cys[i % yBinQty], xSize, ySize)

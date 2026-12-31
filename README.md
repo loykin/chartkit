@@ -308,7 +308,7 @@ import { BarChart } from '@loykin/chartkit'
 
 | Prop        | Type                    | Default | Description                          |
 |-------------|-------------------------|---------|--------------------------------------|
-| `height`    | `number \| 'fill'`     | `300`   | Canvas height in px, or `'fill'` to expand to the parent container's height (parent must have explicit height) |
+| `height`    | `number \| 'fill'`     | varies (usually `300`) | Canvas height in px, or `'fill'` to expand to the parent container's height (parent must have explicit height) |
 | `yMin`      | `number`                | auto    | Primary y-axis minimum |
 | `yMax`      | `number`                | auto    | Primary y-axis maximum |
 | `gridStyle` | `LineStyle \| false`    | —       | Grid line style; `false` = hide      |
@@ -359,6 +359,7 @@ import { BarChart } from '@loykin/chartkit'
 | `legendColumns`    | `readonly LegendColumn[]` | `['min', 'max', 'avg', 'last']` | Table legend columns in order; also supports `'total'` |
 | `yUnit`            | `string`                  | —           | Primary y-axis unit                                |
 | `yUnitDisplay`     | `'label'\|'tick'`         | `'label'`   | How to show `yUnit`                                |
+| `y2Min` / `y2Max` | `number` | auto | Secondary y-axis bounds |
 | `yUnit2`           | `string`                  | —           | Secondary y-axis unit                              |
 | `xShowDate`        | `boolean`                 | `true`      | Show date on second line when it changes           |
 | `locale`           | `string`                  | browser     | Date formatting locale                             |
@@ -370,7 +371,7 @@ import { BarChart } from '@loykin/chartkit'
 | `formatters`       | `ChartFormatters`         | provider/default | Runtime-only number, time, label, and percentage overrides |
 | `tooltip`          | `boolean \| TooltipPolicy` | `true`     | Show tooltip; select `all`, `nearest`, `maxItems`, and `pinnable` |
 | `selectTooltipItems` | `(items, cursor) => items` | —         | Runtime-only custom item selection before rendering |
-| `barStack`         | `boolean`                 | —           | Stack bar series                                   |
+| `barStack`         | `boolean`                 | —           | Stack bars separately by axis and sign. Other series retain their original values. |
 | `selectionMode`    | `'x'\|'y'\|'xy'\|'none'`  | `'x'`       | Drag selection mode                                |
 | `onSelect`         | `(s) => void`             | —           | Fired on drag-select with time/y range             |
 | `timeRange`        | `[number, number]`        | —           | Controlled x-axis range (Unix seconds)             |
@@ -388,7 +389,8 @@ const sync = { id: 'detail-charts', series: false } as const
 <TimeSeriesChart data={memoryData} series={memorySeries} sync={sync} />
 ```
 
-`series: false` synchronizes only the cursor. Synchronization remains an explicit TimeSeries prop.
+`series: false` synchronizes only the cursor. With series synchronization enabled, legend changes match the same series ID across charts.
+Entries without IDs match by input index. Controlled entries change when the parent updates `hiddenSeriesIds`.
 
 Tooltip item selection is applied before both custom and built-in renderers:
 
@@ -480,6 +482,8 @@ The same runtime-only contract is available on `BarChart`, `ScatterChart`, and `
 | Prop             | Type                       | Default     | Description                                  |
 |------------------|----------------------------|-------------|----------------------------------------------|
 | `data`           | `CandlestickDataPoint[]`   | **required**| Chronological Unix-second OHLCV candles      |
+| `height` | `number \| 'fill'` | `360` | Plot height in CSS pixels or parent height |
+| `onSelect` | `(selection) => void` | — | Receives the selected time range and/or y range |
 | `upColor`        | `string`                   | `#22c55e`   | Rising candle color                          |
 | `downColor`      | `string`                   | `#ef4444`   | Falling candle color                         |
 | `candleWidth`    | `number`                   | `0.65`      | Body width as a fraction of time spacing     |
@@ -508,6 +512,9 @@ The same runtime-only contract is available on `BarChart`, `ScatterChart`, and `
 | `xUnit`       | `string`  | —          | X-axis unit suffix                       |
 | `yUnit`       | `string`  | —          | Y-axis unit suffix (ignored when `normalize=true`) |
 | `onDatumClick` / `onDatumHover` | `ChartDatumEvent` callbacks | — | Runtime-only bin interaction |
+
+Histogram bins include the left edge and exclude the right edge, except for the last bin,
+which includes the maximum. Only finite samples contribute to the counts and percentages.
 
 ### `HeatmapChart`
 

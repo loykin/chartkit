@@ -7,6 +7,11 @@
 | 소유자 | 책임 | 영향을 받는 곳 |
 | --- | --- | --- |
 | [useChart](../../src/core/hooks/useChart.ts) | uPlot 생성·교체·해제, 크기 관찰, 데이터 갱신 | 아래 uPlot 차트 7종 |
+| [표시 상태](../../src/core/hooks/useVisibility.ts) | ID가 있는 제어 항목은 부모가 확정하고, ID 없는 항목은 입력 순서로 관리 | 파이와 시계열. [그룹 전파](../../src/time-series/hooks/useVisibilitySync.ts)는 시계열 전용 |
+| [시간 선택](../../src/core/hooks/useTimeSelection.ts) | 시간 경계와 최신 선택 콜백을 분리 | 시계열, 캔들스틱 |
+| [수치 집계](../../src/core/utils/numberStats.ts) | 유한값의 범위·개수·합계·마지막 값 계산 | 시계열 범례, 히스토그램, Stat |
+| [부호별 누적](../../src/core/utils/signedStack.ts) | 같은 축의 양수·음수 기준선 분리 | 범주 막대, 시계열 막대 |
+| [축 교차 판정](../../src/core/utils/plotBounds.ts) | 점과 셀이 축 범위에 걸치는지 확인 | 산점도 표시·이벤트, 히트맵 표시 |
 | [축 범위](../../src/core/utils/resolveAxisRange.ts) · [축 크기](../../src/core/utils/axisSize.ts) | 자동 범위와 명시 경계 조정, 눈금 문자열 측정 | 해당 함수를 호출하는 축. 원본 데이터 범위 계산은 차트별로 수행 |
 | [selectionPlugin](../../src/core/plugins/selectionPlugin.ts) | 드래그 좌표 제한, 축별 범위 변환, 전역 리스너 해제 | 시계열, 캔들스틱 |
 | [pointerEventPlugin](../../src/core/plugins/pointerEventPlugin.ts) | 포인터 리스너 등록·해제, 차트별 판정 함수 호출 | 시계열, 막대, 산점도, 히스토그램 |

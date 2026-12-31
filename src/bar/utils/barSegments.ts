@@ -1,3 +1,4 @@
+import { signedStack } from '../../core/utils/signedStack'
 import type { BarSeriesConfig } from '../types'
 
 /** Value-axis start and end of one bar; null when there is nothing to draw. */
@@ -12,16 +13,12 @@ export function resolveBarSegments(
   categoryCount: number,
   stacked: boolean,
 ): BarSegment[][] {
-  const positive = new Array<number>(categoryCount).fill(0)
-  const negative = new Array<number>(categoryCount).fill(0)
+  const stack = stacked ? signedStack(categoryCount) : null
 
   return series.map(({ values }) => Array.from({ length: categoryCount }, (_, i): BarSegment => {
     const value = values[i]
     if (value == null || !Number.isFinite(value)) return null
-    if (!stacked) return [0, value]
-    const totals = value < 0 ? negative : positive
-    const start = totals[i]
-    totals[i] += value
-    return [start, totals[i]]
+    const start = stack?.(i, value) ?? 0
+    return [start, start + value]
   }))
 }

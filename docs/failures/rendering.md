@@ -87,3 +87,35 @@
 - **재현** 양수와 음수가 섞인 경우 한쪽 여백이 없거나 합계에서 서로 상쇄됐다.
 - **원인과 수정** [막대 구간](../../src/bar/utils/barSegments.ts)을 부호별로 분리하고 축, 그리기, 포인터가 공유하도록 했다. [결정 0001](../decisions/0001-bar-geometry.md)에 대안을 기록했다.
 - **회귀 테스트** [longest bar on each side](../../src/__tests__/chartRendering.test.tsx#L59), [mixed-sign stack](../../src/__tests__/chartRendering.test.tsx#L78), [hits the stacked bar](../../src/bar/utils/barSegments.test.ts#L27). 양 끝 범위와 원래 조각의 값 및 ID를 함께 확인한다.
+
+<a id="r13"></a>
+## R13. 긴 배열을 넘기면 렌더링 중 RangeError
+
+25만 개 표본을 함수 인수로 펼치면서 호출 한도에 도달했다. 범례를 숨겨도 통계는 계산된다.
+[공통 집계](../../src/core/utils/numberStats.ts)는 한 번 순회하고 [캔들 거래량](../../src/candlestick/utils/candlestickPlugin.ts)은 보이는 구간의 최댓값만 순회한다.
+재현은 [large series](../../src/__tests__/chartContracts.test.tsx#L66), [large histogram](../../src/__tests__/chartContracts.test.tsx#L61), [large stat](../../src/__tests__/chartContracts.test.tsx#L146)에서 확인한다.
+
+<a id="r14"></a>
+## R14. 혼합 시계열에서 선 값이 막대에 더해짐
+
+막대 3과 선 20에 누적을 켜면 선이 23으로 표시됐다. 모든 열을 역순으로 더하고 포인터도 모든 열을 막대로 취급했다.
+[배치](../../src/time-series/utils/stackSeries.ts)가 계열 순서와 축을 결정하고 [부호별 누적](../../src/core/utils/signedStack.ts)은 막대에만 적용한다.
+[mixed bar stack](../../src/__tests__/chartContracts.test.tsx#L11)과 [isolates bar stacks by axis](../../src/__tests__/chartContracts.test.tsx#L226)에서 값과 이벤트를 확인한다.
+
+<a id="r15"></a>
+## R15. 결측 막대 게이지가 음수로 표시됨
+
+범위가 -100부터 100일 때 결측을 왼쪽 끝으로 처리해 길이 50%인 막대가 생겼다.
+[구간 계산](../../src/bar-gauge/utils.ts)에서 시작과 끝을 모두 0 기준선에 두고 백분율도 결측으로 표시한다.
+[missing bar gauge](../../src/__tests__/chartContracts.test.tsx#L7)로 확인한다.
+
+<a id="r16"></a>
+## R16. 시간 데이터 갱신 시 확대가 풀리거나 이전 호버가 새 값으로 이동
+
+데이터와 선택 콜백이 옵션 생성 함수의 의존성이어서 인스턴스가 교체됐다. 인스턴스를 유지하자 기존 픽셀 좌표가 새 시각을 선택했다.
+[시간 선택](../../src/core/hooks/useTimeSelection.ts)은 경계 값과 콜백을 분리한다. [갱신 경로](../../src/core/hooks/useChart.ts)는 자동 축과 고정·확대 축을 구분한다.
+이전 위치를 무조건 초기화하면 자동 갱신마다 툴팁이 사라졌다. 확대 시에는 커서 갱신을 생략해 캔들 종가가 이전 값으로 남았다.
+[시각 조회](../../src/core/utils/timeCursor.ts)로 기존 시각이 사라진 경우에만 호버를 해제한다.
+범위 복원과 커서 갱신을 묶고 [캔들스틱](../../src/candlestick/CandlestickChart.tsx)은 현재 데이터에서 표시 값을 읽는다.
+[refreshes stationary](../../src/__tests__/chartContracts.test.tsx#L243)로 두 차트의 자동 범위와 확대 범위를 각각 검사한다.
+[preserves an internally set x range](../../src/__tests__/chartContracts.test.tsx#L77), [automatic time bounds](../../src/__tests__/chartContracts.test.tsx#L204), [retains time plots](../../src/__tests__/chartContracts.test.tsx#L214), [discards a stale candle](../../src/__tests__/plotUpdates.test.tsx#L141)로 확인한다.

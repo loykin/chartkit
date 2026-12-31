@@ -58,6 +58,8 @@ export function CandlestickCanvas({
   onCursorMove,
   formatters,
 }: CandlestickCanvasProps) {
+  const dataRef = useRef(data)
+  dataRef.current = data
   const formattersRef = useRef(formatters)
   formattersRef.current = formatters
 
@@ -114,17 +116,17 @@ export function CandlestickCanvas({
         { label: 'Low', paths: () => null, points: { show: false } },
       ],
       plugins: [
-        candlestickPlugin({ data, upColor, downColor, candleWidth, showVolume, volumeHeight }),
+        candlestickPlugin({ getData: () => dataRef.current, upColor, downColor, candleWidth, showVolume, volumeHeight }),
         makeAxisBorderPlugin(axisLineStyle, axisColor, CHART_DEFAULT_LINE_WIDTH),
         selectionPlugin({ mode: selectionMode, onSelect }),
-        ...(onCursorMove ? [{
+        {
           hooks: {
-            setCursor: [(chart: uPlot) => onCursorMove(chart, chart.cursor.idx ?? null)],
+            setCursor: [(chart: uPlot) => onCursorMove?.(chart, chart.cursor.idx ?? null)],
           },
-        }] : []),
+        },
       ],
     }
-  }, [data, height, upColor, downColor, candleWidth, showVolume, volumeHeight, yUnit, locale, showXAxis, yMin, yMax, gridStyle, axisStyle, selectionMode, timeRange, onSelect, onCursorMove])
+  }, [height, upColor, downColor, candleWidth, showVolume, volumeHeight, yUnit, locale, showXAxis, yMin, yMax, gridStyle, axisStyle, selectionMode, timeRange, onSelect, onCursorMove])
 
   const alignedData = useMemo<uPlot.AlignedData>(() => [
     data.map(candle => candle.time),
@@ -132,7 +134,7 @@ export function CandlestickCanvas({
     data.map(candle => candle.low),
   ], [data])
 
-  const chartRef = useChart({ containerRef, getOptions, data: alignedData, fillParent: height === 'fill' })
+  const chartRef = useChart({ containerRef, getOptions, data: alignedData, fillParent: height === 'fill', preserveXRange: timeRange ? 'fixed' : 'zoom' })
   useEffect(() => { chartRef.current?.redraw(true, true) }, [chartRef, formatters])
 
   return null

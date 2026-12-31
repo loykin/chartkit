@@ -1,3 +1,4 @@
+import { intersectsScale } from '../../core/utils/plotBounds'
 import type uPlot from 'uplot'
 import type { ChartDatumEvent } from '../../core'
 import type { ScatterSeriesConfig } from '../types'
@@ -20,7 +21,7 @@ export function resolveScatterDatumEvent(
     for (let datumIndex = 0; datumIndex < length; datumIndex++) {
       const x = item.xs[datumIndex]
       const y = item.ys[datumIndex]
-      if (!Number.isFinite(x) || !Number.isFinite(y)) continue
+      if (!intersectsScale(chart.scales.x, x) || !intersectsScale(chart.scales.y, y)) continue
       const distance = Math.hypot(chart.valToPos(x, 'x') - pointerX, chart.valToPos(y, 'y') - pointerY)
       if (distance <= hitRadius && distance < nearestDistance) {
         nearestDistance = distance

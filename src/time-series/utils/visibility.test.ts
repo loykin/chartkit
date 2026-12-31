@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { filterHiddenSeriesIds, updateHiddenSeriesIds } from './visibility'
+import { filterHiddenIds, updateHiddenIds } from '../../core/utils/visibility'
 
 const series = [
   { id: 'cpu', label: 'CPU', color: '#00f' },
@@ -9,17 +9,17 @@ const series = [
 describe('series visibility helpers', () => {
   it('keeps stable hidden identities when series are reordered', () => {
     const reordered = [...series].reverse()
-    expect(filterHiddenSeriesIds(reordered, ['cpu'])).toEqual(['cpu'])
+    expect(filterHiddenIds(reordered, ['cpu'])).toEqual(['cpu'])
   })
 
   it('ignores removed, duplicate, and unknown identities', () => {
-    expect(filterHiddenSeriesIds(series, ['cpu', 'removed', 'cpu'])).toEqual(['cpu'])
+    expect(filterHiddenIds(series, ['cpu', 'removed', 'cpu'])).toEqual(['cpu'])
   })
 
   it('adds and removes hidden identities without mutating the input', () => {
     const hidden = ['cpu']
-    expect(updateHiddenSeriesIds(hidden, 'memory', false)).toEqual(['cpu', 'memory'])
-    expect(updateHiddenSeriesIds(hidden, 'cpu', true)).toEqual([])
+    expect(updateHiddenIds(hidden, 'memory', false)).toEqual(['cpu', 'memory'])
+    expect(updateHiddenIds(hidden, 'cpu', true)).toEqual([])
     expect(hidden).toEqual(['cpu'])
   })
 })

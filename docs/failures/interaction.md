@@ -30,3 +30,32 @@
 - **재현** 두 번째 조각에 툴팁이 표시된 상태로 해당 범례를 클릭해 숨긴다. 사용자 툴팁이 이미 사라진 조각의 라벨을 읽다가 예외가 발생했다.
 - **원인과 수정** [PieChart](../../src/pie/PieChart.tsx)가 새 표시 목록을 전달한 뒤 [PieCanvas](../../src/pie/components/PieCanvas.tsx)의 초기화 효과가 실행되기 전까지 이전 인덱스가 남았다. 툴팁에 원본 인덱스와 ID로 만든 목록 식별값을 보관하고 현재 목록과 일치할 때만 내용을 읽는다.
 - **회귀 테스트** [clears a hovered tooltip](../../src/__tests__/panelInteractions.test.tsx#L38)는 툴팁 제거와 `null` 알림을 확인한다. [recalculates visible percentages](../../src/__tests__/panelInteractions.test.tsx#L49)는 재정렬 후 표시 상태와 비율을 확인한다.
+
+<a id="i05"></a>
+## I05. 표시된 히스토그램 막대와 선택 구간 불일치
+
+0부터 4까지 두 구간에서 축이 2로 끝나고 1.6을 가리키면 두 번째 구간이 선택됐다.
+왼쪽 경계들만으로 축을 만들고 가장 가까운 표본을 찾았기 때문이다. 높이 2.7px인 막대에서도 일부 칠해진 픽셀이 클릭에서 빠졌다.
+[구간과 사각형](../../src/histogram/utils/binLayout.ts)을 집계·축·그리기·이벤트가 공유한다.
+[final histogram edge](../../src/__tests__/chartContracts.test.tsx#L30), [right half](../../src/__tests__/chartContracts.test.tsx#L35), [short histogram bar](../../src/__tests__/coordinateDatumEvents.test.ts#L47)로 확인한다.
+
+<a id="i06"></a>
+## I06. 축 밖의 점이 선택되고 경계에 걸친 셀이 사라짐
+
+산점도 이벤트는 거리만 검사해 축 밖의 가까운 점도 선택했다. 히트맵은 중심만 검사해 일부 보이는 셀도 제외했다.
+[축 교차 판정](../../src/core/utils/plotBounds.ts)에 점은 크기 0, 셀은 실제 구간 크기를 전달한다.
+[invisible scatter points](../../src/__tests__/chartContracts.test.tsx#L129)와 [partially visible heatmap cell](../../src/__tests__/chartContracts.test.tsx#L45)로 확인한다.
+
+<a id="i07"></a>
+## I07. 부모가 숨김을 보류해도 범례와 차트가 달라짐
+
+제어 목록이 그대로인데도 파이는 ref를, 시계열은 uPlot을 먼저 변경했다. 재클릭 시 다른 요청이 발생하거나 계열만 사라졌다.
+[표시 훅](../../src/core/hooks/useVisibility.ts)은 제어 ID 변경을 부모에 요청하고 확정된 입력으로 표시 여부를 계산한다.
+[controlled pie](../../src/__tests__/chartContracts.test.tsx#L97)와 [controlled time series](../../src/__tests__/chartContracts.test.tsx#L111)로 확인한다.
+
+<a id="i08"></a>
+## I08. 같은 그룹의 다른 차트에 범례 클릭이 전달되지 않음
+
+동기화 옵션을 설정했지만 React 범례의 변경이 다른 차트로 전달되지 않았다. 옵션 변환 단위 테스트로는 발견되지 않았다.
+[동기화 훅](../../src/time-series/hooks/useVisibilitySync.ts)이 확정된 변경을 그룹에 전달한다. 계열 순서가 달라도 같은 ID를 찾는다.
+[visibility across two charts](../../src/__tests__/chartContracts.test.tsx#L165)와 [isolates cursor-only](../../src/__tests__/chartContracts.test.tsx#L184)에서 부모의 지연 반영과 그룹 격리까지 확인한다.

@@ -1,3 +1,4 @@
+import { numberStats } from '../core/utils/numberStats'
 import { useEffect, useRef, useState } from 'react'
 import { ChartError, ChartLoader, formatNum, resolveThresholdColor, useChartFormatters } from '../core'
 import type { StatChartProps } from './types'
@@ -5,8 +6,7 @@ import type { StatChartProps } from './types'
 // ── Sparkline SVG ─────────────────────────────────────────────────────────────
 
 function SparklineSVG({ values, color, height }: { values: number[]; color: string; height: number }) {
-  const min   = Math.min(...values)
-  const max   = Math.max(...values)
+  const { min, max } = numberStats(values)
   const range = max - min || 1
 
   const pts = values.map((v, i) => {

@@ -1,13 +1,10 @@
 import type uPlot from 'uplot'
 import type { ChartDatumEvent } from '../../core'
-import type { AlignedData, SeriesConfig } from '../types'
-import { findNearestChartSeries } from './nearestSeries'
+import type { SeriesConfig } from '../types'
+import { findNearestChartSeries, type StackSource } from './nearestSeries'
 
-interface DatumEventOptions {
-  data: AlignedData
+interface DatumEventOptions extends StackSource {
   series: readonly SeriesConfig[]
-  toInputSeriesIndex: (chartSeriesIndex: number) => number
-  stacked?: boolean
 }
 
 export function resolveTimeSeriesDatumEvent(
@@ -20,7 +17,7 @@ export function resolveTimeSeriesDatumEvent(
   if (datumIndex < 0 || datumIndex >= (options.data[0]?.length ?? 0)) return null
 
   const nearestChartIndex = findNearestChartSeries(
-    chart, datumIndex, event.clientY - rect.top, options.stacked ? options : undefined,
+    chart, datumIndex, event.clientY - rect.top, options,
   )
   if (nearestChartIndex === undefined) return null
   const inputIndex = options.toInputSeriesIndex(nearestChartIndex)

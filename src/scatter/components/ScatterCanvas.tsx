@@ -1,3 +1,4 @@
+import { intersectsScale } from '../../core/utils/plotBounds'
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 import uPlot from 'uplot'
 import { useChart, resolveAxisStyles, makeAxisBorderPlugin, makeAxisSize, pointerEventPlugin, CHART_DEFAULT_LINE_WIDTH, formatNum, makeAxisRange } from '../../core'
@@ -41,8 +42,8 @@ function makeScatterPaths(color: string, size: number): uPlot.Series.PathBuilder
 
         for (let i = 0; i < xs.length; i++) {
           if (
-            xs[i] < (scaleX.min ?? -Infinity) || xs[i] > (scaleX.max ?? Infinity) ||
-            ys[i] < (scaleY.min ?? -Infinity) || ys[i] > (scaleY.max ?? Infinity)
+            !intersectsScale(scaleX, xs[i]) ||
+            !intersectsScale(scaleY, ys[i])
           ) continue
 
           const cx = valToPosX(xs[i], scaleX, xDim, xOff)

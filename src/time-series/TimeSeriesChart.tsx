@@ -1,11 +1,12 @@
-import { useCallback, useRef } from 'react'
-import type uPlot from 'uplot'
+import { useMemo, useRef } from 'react'
+import { seriesLayout } from './utils/stackSeries'
 import { ChartEmpty, ChartError, ChartLoader, DefaultChartTooltip, legendBoxStyle, useChartFormatters, useChartKitDefaults } from '../core'
 import { ChartCanvas } from './components/ChartCanvas'
 import { ChartLegend } from './components/ChartLegend'
 import { useLegendState } from './hooks/useLegendState'
 import { useTooltipState } from './hooks/useTooltipState'
-import type { SelectionResult, TimeSeriesChartProps } from './types'
+import { useTimeSelection } from '../core/hooks/useTimeSelection'
+import type { TimeSeriesChartProps } from './types'
 import { applyTooltipPolicy } from './utils/tooltipSelection'
 
 export function TimeSeriesChart({
@@ -57,38 +58,22 @@ export function TimeSeriesChart({
   const containerRef = useRef<HTMLDivElement>(null)
   const formatters = useChartFormatters(formatterOverrides)
   const { renderTooltip: renderDefaultTooltip } = useChartKitDefaults()
-  const { items, setChart, setSeriesVisibility, toggle, updateValues } = useLegendState(series, data, {
-    hiddenSeriesIds,
-    onHiddenSeriesIdsChange,
-  })
 
-  // Stable ref so renderTooltip changes never recreate the chart
-  const renderTooltipRef = useRef(renderTooltip)
-  renderTooltipRef.current = renderTooltip
-
-  const hasStackedBars = !!barStack && series.some(item => item.type === 'bars')
-  const toChartSeriesIndex = useCallback(
-    (index: number) => hasStackedBars ? series.length - index + 1 : index,
-    [hasStackedBars, series.length],
-  )
-
-  const handleReady = useCallback((chart: uPlot) => {
-    setChart(chart, toChartSeriesIndex)
-  }, [setChart, toChartSeriesIndex])
+  const layout = useMemo(() => seriesLayout(series, !!barStack), [series, barStack])
 
   const tooltipPolicy = typeof tooltip === 'object' ? tooltip : {}
   const pinnable = tooltipPolicy.pinnable ?? false
   const {
     tooltip: tooltipPayload, pinned, unpin, handleCursorMove, handleClick, handleDraw,
   } = useTooltipState({
-    data, pinnable, stacked: hasStackedBars, toChartSeriesIndex, updateValues,
+    data, pinnable, layout,
   })
 
-  // Bridge generic SelectionResult → time-series API
-  const handleSelect = useCallback((result: SelectionResult) => {
-    if (result.xRange) onTimeRangeChange?.(result.xRange)
-    onSelect?.({ timeRange: result.xRange, yRange: result.yRange })
-  }, [onSelect, onTimeRangeChange])
+  const { items, visibility, toggle } = useLegendState(series, data, {
+    sync, hiddenSeriesIds, onHiddenSeriesIdsChange, datumIndex: tooltipPayload?.datumIndex,
+  })
+
+  const { range, handleSelect } = useTimeSelection(timeRange, onSelect, onTimeRangeChange)
 
   if (error) return <ChartError message={error.message} height={height === 'fill' ? undefined : height}>{renderError?.(error)}</ChartError>
   if (!(data[0]?.length) && !isLoading) return <ChartEmpty height={height}>{renderEmpty?.()}</ChartEmpty>
@@ -163,8 +148,8 @@ export function TimeSeriesChart({
             )}
             {/* Zero-height wrapper: enables pointer events on the tooltip without covering the plot */}
             <div style={{ pointerEvents: pinned ? 'auto' : 'none' }}>
-              {renderTooltipRef.current
-                ? renderTooltipRef.current({
+              {renderTooltip
+                ? renderTooltip({
                     items: selectedTooltipItems,
                     timestamp: tooltipPayload.timestamp,
                     datumIndex: tooltipPayload.datumIndex,
@@ -216,7 +201,7 @@ export function TimeSeriesChart({
           containerRef={containerRef}
           data={data}
           series={series}
-          visibility={items.map(item => item.visible)}
+          visibility={visibility}
           height={height}
           selectionMode={selectionMode}
           yUnit={yUnit}
@@ -231,18 +216,16 @@ export function TimeSeriesChart({
           sync={sync}
           gridStyle={gridStyle}
           axisStyle={axisStyle}
-          barStack={barStack}
+          layout={layout}
           thresholds={thresholds}
           markers={markers}
           regions={regions}
           formatters={formatters}
-          timeRange={timeRange}
+          timeRange={range}
           onSelect={handleSelect}
-          onReady={handleReady}
           onCursorMove={handleCursorMove}
           onPlotClick={pinnable ? handleClick : undefined}
           onDraw={pinnable ? handleDraw : undefined}
-          onSeriesVisibilityChange={setSeriesVisibility}
           onMarkerClick={onMarkerClick}
           onRegionClick={onRegionClick}
           onMarkerHover={onMarkerHover}

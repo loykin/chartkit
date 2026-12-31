@@ -1,9 +1,8 @@
-import { useRef, useState } from 'react'
 import { ChartEmpty, ChartError, ChartLoader, legendBoxStyle, useChartFormatters, useChartKitDefaults } from '../core'
 import { PieCanvas } from './components/PieCanvas'
 import type { PieChartProps, PieSliceConfig } from './types'
 import { formatNum } from '../core'
-import { filterHiddenSliceIds, updateHiddenSliceIds } from './utils/visibility'
+import { useVisibility } from '../core/hooks/useVisibility'
 import { normalizePieValue, sumPieValues } from './utils/values'
 
 export function PieChart({
@@ -32,51 +31,25 @@ export function PieChart({
 }: PieChartProps) {
   const formatters = useChartFormatters(formatterOverrides)
   const { renderTooltip: renderDefaultTooltip } = useChartKitDefaults()
-  const [internalHiddenIds, setInternalHiddenIds] = useState<string[]>([])
-  const [hiddenIndexes, setHiddenIndexes] = useState<Set<number>>(() => new Set())
-
-  const isControlled = hiddenSliceIds !== undefined
-  const resolvedHiddenIds = filterHiddenSliceIds(
-    slices,
-    isControlled ? hiddenSliceIds : internalHiddenIds,
-  )
-  const hiddenIdSet = new Set(resolvedHiddenIds)
-  const hiddenIdsRef = useRef(resolvedHiddenIds)
-  hiddenIdsRef.current = resolvedHiddenIds
-  const isSliceHidden = (slice: PieSliceConfig, index: number) =>
-    slice.id ? hiddenIdSet.has(slice.id) : hiddenIndexes.has(index)
+  const { visibility, request } = useVisibility(slices, hiddenSliceIds, onHiddenSliceIdsChange)
   const visibleEntries = slices
     .map((slice, index) => ({ slice, index }))
-    .filter(({ slice, index }) => !isSliceHidden(slice, index))
+    .filter(({ index }) => visibility[index])
   const visibleSlices = visibleEntries.map(entry => entry.slice)
   const visibleTotal = sumPieValues(visibleSlices)
   const legendItems = slices.map((slice, index) => ({
     slice,
     sliceIndex: index,
-    percentage: !isSliceHidden(slice, index) && visibleTotal > 0
+    percentage: visibility[index] && visibleTotal > 0
       ? (normalizePieValue(slice.value) / visibleTotal) * 100
       : 0,
-    visible: !isSliceHidden(slice, index),
+    visible: visibility[index],
   }))
 
   const toggleSlice = (slice: PieSliceConfig, index: number) => {
-    const hidden = slice.id ? hiddenIdsRef.current.includes(slice.id) : hiddenIndexes.has(index)
-    onLegendItemClick?.({ slice, sliceIndex: index, hidden: !hidden })
-
-    if (slice.id) {
-      const next = updateHiddenSliceIds(hiddenIdsRef.current, slice.id, hidden)
-      hiddenIdsRef.current = next
-      if (!isControlled) setInternalHiddenIds(next)
-      onHiddenSliceIdsChange?.(next)
-      return
-    }
-
-    setHiddenIndexes(previous => {
-      const next = new Set(previous)
-      if (hidden) next.delete(index)
-      else next.add(index)
-      return next
-    })
+    const hidden = visibility[index]
+    onLegendItemClick?.({ slice, sliceIndex: index, hidden })
+    request(index, !hidden)
   }
 
   if (error) return <ChartError message={error.message} height={height === 'fill' ? undefined : height}>{renderError?.(error)}</ChartError>
@@ -109,11 +82,11 @@ export function PieChart({
           key={s.id ?? `${s.label}-${index}`}
           type="button"
           className="ck-legend-btn"
-          aria-pressed={!isSliceHidden(s, index)}
+          aria-pressed={visibility[index]}
           onClick={() => toggleSlice(s, index)}
           style={{
             display: 'flex', alignItems: 'center', gap: 6, minWidth: 0,
-            opacity: isSliceHidden(s, index) ? 0.35 : 1,
+            opacity: visibility[index] ? 1 : 0.35,
             padding: '2px 4px',
           }}
         >
@@ -136,7 +109,7 @@ export function PieChart({
             }) ?? s.label}
           </span>
           <span style={{ color: 'var(--chartkit-muted-foreground, #737373)', marginLeft: 'auto', paddingLeft: 8, flexShrink: 0 }}>
-            {!isSliceHidden(s, index) && visibleTotal > 0
+            {visibility[index] && visibleTotal > 0
               ? formatters.percentage?.((normalizePieValue(s.value) / visibleTotal) * 100, {
                   chartType: 'pie', purpose: 'legend', seriesLabel: s.label, unit: '%',
                 }) ?? `${((normalizePieValue(s.value) / visibleTotal) * 100).toFixed(1)}%`

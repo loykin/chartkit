@@ -3,7 +3,7 @@ import { withAlpha } from '../../core'
 import type { CandlestickDataPoint } from '../types'
 
 interface CandlestickPluginOptions {
-  data: CandlestickDataPoint[]
+  getData: () => CandlestickDataPoint[]
   upColor: string
   downColor: string
   candleWidth: number
@@ -12,7 +12,7 @@ interface CandlestickPluginOptions {
 }
 
 export function candlestickPlugin({
-  data,
+  getData,
   upColor,
   downColor,
   candleWidth,
@@ -22,6 +22,7 @@ export function candlestickPlugin({
   return {
     hooks: {
       draw: (u: uPlot) => {
+        const data = getData()
         if (!data.length) return
 
         const ctx = u.ctx
@@ -49,7 +50,8 @@ export function candlestickPlugin({
         ctx.clip()
 
         if (showVolume) {
-          const maxVolume = Math.max(...visible.map(candle => candle.volume ?? 0))
+          let maxVolume = 0
+          for (const candle of visible) maxVolume = Math.max(maxVolume, candle.volume ?? 0)
           const volumeBottom = u.bbox.top + u.bbox.height
           const volumePixels = u.bbox.height * volumeHeight
 
