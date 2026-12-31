@@ -309,8 +309,8 @@ import { BarChart } from '@loykin/chartkit'
 | Prop        | Type                    | Default | Description                          |
 |-------------|-------------------------|---------|--------------------------------------|
 | `height`    | `number \| 'fill'`     | `300`   | Canvas height in px, or `'fill'` to expand to the parent container's height (parent must have explicit height) |
-| `yMin`      | `number`                | auto    | Primary y-axis minimum (not applied by `HeatmapChart`) |
-| `yMax`      | `number`                | auto    | Primary y-axis maximum (not applied by `HeatmapChart`) |
+| `yMin`      | `number`                | auto    | Primary y-axis minimum |
+| `yMax`      | `number`                | auto    | Primary y-axis maximum |
 | `gridStyle` | `LineStyle \| false`    | —       | Grid line style; `false` = hide      |
 | `axisStyle` | `AxisConfig \| false`   | —       | Axis border + ticks; `false` = hide  |
 | `isLoading` | `boolean`               | —       | Show loading spinner overlay         |
@@ -371,7 +371,7 @@ import { BarChart } from '@loykin/chartkit'
 | `tooltip`          | `boolean \| TooltipPolicy` | `true`     | Show tooltip; select `all`, `nearest`, `maxItems`, and `pinnable` |
 | `selectTooltipItems` | `(items, cursor) => items` | —         | Runtime-only custom item selection before rendering |
 | `barStack`         | `boolean`                 | —           | Stack bar series                                   |
-| `selectionMode`    | `'x'\|'y'\|'xy'\|'none'`  | —           | Drag selection mode                                |
+| `selectionMode`    | `'x'\|'y'\|'xy'\|'none'`  | `'x'`       | Drag selection mode                                |
 | `onSelect`         | `(s) => void`             | —           | Fired on drag-select with time/y range             |
 | `timeRange`        | `[number, number]`        | —           | Controlled x-axis range (Unix seconds)             |
 | `onTimeRangeChange`| `(r) => void`             | —           | Fired when x range changes                         |
@@ -522,6 +522,9 @@ The same runtime-only contract is available on `BarChart`, `ScatterChart`, and `
 | `yUnit`     | `string`   | —             | Y-axis unit label                                |
 | `palette`   | `string[]` | `GRAD_METAL`  | Color palette array (low → high density)         |
 
+Automatic heatmap ranges include the full outer cells, even for a single row or column.
+Use `yMin` and `yMax` to override the vertical bounds.
+
 ### `ScatterChart`
 
 | Prop     | Type                    | Default      | Description              |
@@ -666,6 +669,10 @@ for grouped labels. Explicit bounds are preserved. Missing values and labels tha
 | `values` | `(number\|null)[]` | One value per category; null = skip  |
 
 ---
+
+## Maintainer documentation
+
+See the [documentation index](docs/README.md) for component ownership, regression tests, and change review.
 
 ## License
 
