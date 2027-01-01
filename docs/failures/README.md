@@ -1,52 +1,52 @@
-# 실패 이력과 회귀 테스트
+# Failure history and regression tests
 
-[문서 색인](../README.md) · [수정 절차](../playbooks/development.md) · [검증 범위](../playbooks/testing.md)
+[Documentation index](../README.md) · [Fix workflow](../playbooks/development.md) · [Test coverage](../playbooks/testing.md)
 
-증상이 나타난 차트에서 시작해 원인이 있는 모듈과 해당 테스트를 찾는다.
-`78ac25a`에서 차트 전반의 회귀 테스트와 수정 사항을 반영했다.
-이전 막대·산점도 변경은 아래 R09–R12에 정리했다.
+Start with the chart showing the symptom and trace it to the responsible module and test.
+Commit `78ac25a` introduced regression tests and fixes across charts.
+R09–R12 cover earlier bar and scatter changes.
 
-| 증상 | 확인할 기록 |
+| Symptom | Records |
 | --- | --- |
-| 부모 높이를 쓰다가 고정 높이로 변경해도 크기가 그대로다 | [R01 공통 크기 관리](rendering.md#r01) |
-| 빈 산점도를 로딩할 때 예외가 난다 | [R02 산점도 초기화](rendering.md#r02) |
-| 오류 복구 후 Stat이 부모 크기를 따라가지 않는다 | [R03 관찰 대상 교체](rendering.md#r03) |
-| 히트맵이 비거나 축 경계가 맞지 않는다 | [R04 셀 크기](rendering.md#r04) · [R05 값 범위](rendering.md#r05) |
-| 모든 값이 같은 박스 플롯이 경계에 붙는다 | [R06 동일값](rendering.md#r06) |
-| 단위만 바꾸면 히스토그램 눈금이 갱신되지 않는다 | [R07 다시 그리기](rendering.md#r07) |
-| 게이지에 잘못된 각도나 반지름이 전달된다 | [R08 게이지](rendering.md#r08) |
-| 긴 막대 값이 잘리거나 포매터 교체 시 차트가 초기화된다 | [R09 축 여백](rendering.md#r09) · [R10 포매터](rendering.md#r10) |
-| 양 끝의 점·음수 막대가 잘리거나 누적 조각이 겹친다 | [R11 산점도](rendering.md#r11) · [R12 막대](rendering.md#r12) |
-| 선택하지 않은 축의 움직임이 범위 변경을 일으킨다 | [I01 드래그](interaction.md#i01) |
-| 파이 한 조각의 호버·클릭이 누락된다 | [I02 전체 원](interaction.md#i02) · [I03 직접 클릭](interaction.md#i03) |
-| 파이 범례를 바꾼 뒤 이전 툴팁이 남거나 예외가 난다 | [I04 표시 목록 변경](interaction.md#i04) |
-| 대량 표본에서 RangeError가 발생한다 | [R13 통계](rendering.md#r13) |
-| 누적 옵션으로 선 값이나 다른 축의 값이 바뀐다 | [R14 혼합 계열](rendering.md#r14) |
-| 결측 게이지에 음수 막대가 생긴다 | [R15 결측](rendering.md#r15) |
-| 갱신 시 확대 구간이나 호버 대상이 바뀐다 | [R16 시간축 갱신](rendering.md#r16) |
-| 히스토그램 막대와 클릭 구간이 다르다 | [I05 구간](interaction.md#i05) |
-| 축 밖의 점이 선택되거나 일부 보이는 셀이 사라진다 | [I06 경계](interaction.md#i06) |
-| 부모 승인 전에 숨김 상태가 바뀌거나 그룹에 전달되지 않는다 | [I07 제어 상태](interaction.md#i07) · [I08 그룹](interaction.md#i08) |
+| Switching from parent height to fixed height leaves the size unchanged | [R01 Shared sizing](rendering.md#r01) |
+| Loading an empty scatter plot throws an exception | [R02 Scatter initialization](rendering.md#r02) |
+| Stat stops following parent size after error recovery | [R03 Observer target replacement](rendering.md#r03) |
+| Heatmap tiles disappear or axis bounds are wrong | [R04 Cell size](rendering.md#r04) · [R05 Value range](rendering.md#r05) |
+| A constant box plot touches the axis boundary | [R06 Equal values](rendering.md#r06) |
+| Changing only the histogram unit leaves stale ticks | [R07 Redrawing](rendering.md#r07) |
+| Gauge receives an invalid angle or radius | [R08 Gauge](rendering.md#r08) |
+| Long bar labels are clipped or changing the formatter resets the chart | [R09 Axis padding](rendering.md#r09) · [R10 Formatters](rendering.md#r10) |
+| Outer points or negative bars are clipped, or stacked segments overlap | [R11 Scatter](rendering.md#r11) · [R12 Bars](rendering.md#r12) |
+| Movement along an unselected axis changes the range | [I01 Drag selection](interaction.md#i01) |
+| Hover or clicks miss a single pie slice | [I02 Full circle](interaction.md#i02) · [I03 Direct clicks](interaction.md#i03) |
+| Changing the pie legend leaves a stale tooltip or throws | [I04 Visible list changes](interaction.md#i04) |
+| Large samples cause a RangeError | [R13 Statistics](rendering.md#r13) |
+| Stacking changes a line value or a value on another axis | [R14 Mixed series](rendering.md#r14) |
+| A missing gauge value produces a negative bar | [R15 Missing values](rendering.md#r15) |
+| Updates change the zoom range or hover target | [R16 Time-axis updates](rendering.md#r16) |
+| Clicking a histogram bar selects the wrong bin | [I05 Bins](interaction.md#i05) |
+| Off-axis points are selectable or partially visible cells disappear | [I06 Bounds](interaction.md#i06) |
+| Visibility changes before parent approval or fails to propagate to the group | [I07 Controlled state](interaction.md#i07) · [I08 Groups](interaction.md#i08) |
 
 <a id="record"></a>
-## 기록과 재검증
+## Recording and retesting failures
 
-1. 같은 원인이 있으면 기존 항목에 재발 조건과 이전 검증이 놓친 부분을 추가한다. 새 원인은 해당 주제에 번호를 부여하고 이 표에 연결한다.
-2. **재현**에는 최소 입력, 조작 순서, 관찰한 결과와 기대 결과를 쓴다.
-3. **원인과 수정**에는 잘못된 상태나 계산을 만든 코드, 영향을 받는 다른 차트, 수정한 경계를 연결한다.
-4. **회귀 테스트**에는 테스트 파일과 `-t`로 검색 가능한 이름을 함께 남긴다. 재현한 조건과 정상 경로를 모두 확인한다.
-   테스트를 이동하면 파일과 줄 링크도 갱신한다.
-5. 실행하지 못한 부분은 이유를 기록한다. 수동 화면 확인과 자동 테스트가 각각 보장하는 범위를 구분한다.
+1. For a known cause, add the recurrence conditions and what previous checks missed to the existing entry. For a new cause, assign a number under the relevant topic and link it in this table.
+2. Under **Reproduction**, give the minimal input, action sequence, observed result, and expected result.
+3. Under **Cause and fix**, link the code that produced the incorrect state or calculation, other affected charts, and the corrected logic.
+4. Under **Regression tests**, include the test file and a name searchable with `-t`. Verify both the reproduced failure and normal behavior.
+   Update file and line links when moving tests.
+5. Explain any checks you could not run. Distinguish the coverage of manual visual checks from automated tests.
 
-예를 들어 R01은 저장소 루트에서 다음 명령으로 일곱 차트를 함께 검사한다.
+For example, run the following command from the repository root to check all seven charts for R01.
 
 ```bash
 pnpm exec vitest run src/__tests__/chartLifecycle.test.tsx -t 'coalesces resizes'
 ```
 
-## 검사 자체가 놓친 문제
+## Gaps in verification
 
-기존 커버리지 수집 대상은 `.ts` 파일뿐이었다. 컴포넌트 구현을 담은 `.tsx`까지 포함하도록
-[Vitest 설정](../../vitest.config.ts)을 변경했다. [전체 검사](../playbooks/testing.md#checks)를 실행할 때
-`pnpm test:coverage --coverage.reporter=text`에서 `PieCanvas.tsx`와 `GaugeCanvas.tsx` 같은 실제 컴포넌트가
-보고서에 있는지 확인한다. 커버리지 숫자는 동작 검증이나 브라우저 확인을 대신하지 않는다.
+Coverage originally included only `.ts` files. The [Vitest configuration](../../vitest.config.ts) now includes `.tsx` component implementations.
+During [final checks](../playbooks/testing.md#checks), run `pnpm test:coverage --coverage.reporter=text` and confirm that components
+such as `PieCanvas.tsx` and `GaugeCanvas.tsx` appear in the report.
+Coverage percentages alone cannot establish correct behavior or visual output.

@@ -1,24 +1,23 @@
-# 0001. 막대의 구간과 배치를 공유한다
+# 0001. Share bar segments and layout calculations
 
-**채택** · 기존 구현 `b947bf2`와 `0d7f7dd`를 바탕으로 정리한 기록
+**Accepted** · Based on implementations `b947bf2` and `0d7f7dd`
 
-## 문제
+## Problem
 
-부호가 섞인 누적 막대에서 계열 합계만 보면 양수와 음수가 상쇄된다.
-그리기와 클릭 판정이 각각 누적 위치를 계산하면 표시한 조각과 이벤트가 보고하는 값이 달라질 수 있다.
+In mixed-sign stacks, positive and negative values cancel out in the series sum.
+If drawing and hit testing calculate stack positions independently, a click can report a value from a different segment.
 
-## 대안과 결정
+## Alternatives and decision
 
-- 그리기·클릭·라벨별로 위치를 계산하면 개별 함수가 짧아진다. 방향이나 간격을 바꿀 때 같은 수식을 여러 곳에서 맞춰야 한다.
-- 그린 픽셀 사각형을 저장하면 클릭에서 재사용할 수 있다. 크기와 화면 배율이 달라질 때 캐시 무효화와 좌표 변환이 필요하다.
-- **데이터 구간과 배치 함수를 공유한다.** [구간 계산](../../src/bar/utils/barSegments.ts)이 원래 계열과 범주 순서로
-  시작값·끝값을 만든다. [배치 함수](../../src/bar/utils/barLayout.ts)가 각 호출에 필요한 좌표계로 변환한다.
+- Computing positions separately for drawing, clicks, and labels keeps each function short. Changes to orientation or spacing require updating the same formulas in several places.
+- Caching the drawn pixel rectangles allows clicks to reuse them. Resizing and display scale changes require cache invalidation and coordinate conversion.
+- **Share data segments and the layout function.** The [segment calculation](../../src/bar/utils/barSegments.ts) produces start and end values in the original series and category order.
+  The [layout function](../../src/bar/utils/barLayout.ts) converts them to the coordinate system each caller needs.
 
-## 결과와 검증
+## Consequences and verification
 
-[그리기](../../src/bar/utils/barPlugin.ts)와 [포인터 판정](../../src/bar/utils/datumEvent.ts)은 같은 배치 함수를 쓴다.
-[값 표시](../../src/bar/utils/barLabels.ts)는 그릴 때 계산한 좌표를 받는다.
-포인터 이동 시 위치를 다시 계산하는 비용이 있다. 최적화가 필요하면 실제 데이터 크기와 이벤트 처리 시간을 측정한다.
+[Drawing](../../src/bar/utils/barPlugin.ts) and [hit testing](../../src/bar/utils/datumEvent.ts) use the same layout function.
+[Value labels](../../src/bar/utils/barLabels.ts) reuse the coordinates calculated during drawing.
+Recomputing positions on pointer movement has a cost. Measure real dataset sizes and event processing time before optimizing.
 
-[부호별 누적과 클릭](../../src/bar/utils/barSegments.test.ts), [라벨 배치](../../src/bar/utils/barLabels.test.ts),
-[크기 변경과 이벤트](../../src/__tests__/chartRendering.test.tsx#L416)로 검증한다.
+Verify with [signed stacking and clicks](../../src/bar/utils/barSegments.test.ts), [label placement](../../src/bar/utils/barLabels.test.ts), and [resizing and events](../../src/__tests__/chartRendering.test.tsx#L416).

@@ -1,24 +1,24 @@
-# 차트와 공개 API 변경
+# Changing charts and public APIs
 
-[문서 색인](../README.md) · [설계 경계](../architecture/overview.md) · [공통 계약](../reference/contracts.md)
+[Documentation index](../README.md) · [Design boundaries](../architecture/overview.md) · [Shared contracts](../reference/contracts.md)
 
-## 기존 차트 변경
+## Changing an existing chart
 
-- 표시 형식은 포매터, 콘텐츠 교체는 렌더 슬롯, 입력에 대한 통지는 이벤트로 처리할 수 있는지 먼저 확인한다.
-- 새 속성은 기본값과 생략 시 결과를 정하고, 기존 호출부가 같은 결과를 내는지 테스트한다.
-  공개 내보내기나 props의 호환성을 깨는 변경에는 메이저 버전 증가가 필요하다.
-- `height`, `isLoading` 등은 공통 타입을 상속하거나 필요한 항목만 `Pick`으로 가져온다.
-  추가한 prop이 컴포넌트에서 Canvas와 플러그인까지 전달되고 갱신되는지 확인한다.
-- [사용자 속성표](../../README.md#props)와 해당 예제를 갱신한다. 공통 타입이나 동작은
-  [계약](../reference/contracts.md), 모듈 책임이 달라지면 [책임표](../architecture/components.md)도 갱신한다.
+- First check whether formatters can handle presentation, render slots can replace content, or events can report input.
+- Define the default and behavior when a new prop is omitted. Test that existing callers get the same results.
+  Breaking changes to public exports or props require a major version bump.
+- Inherit shared props such as `height` and `isLoading` or use `Pick` for the subset needed.
+  Verify that new props reach the canvas and plugins and that subsequent updates take effect.
+- Update the [public props table](../../README.md#props) and relevant examples. Update the [contracts](../reference/contracts.md) for shared types or behavior
+  and the [responsibility tables](../architecture/components.md) when module ownership changes.
 
-## 새 차트 추가
+## Adding a chart
 
-1. `src/<name>/types.ts`, `<Name>Chart.tsx`, `index.ts`를 만든다. 복잡한 계산은 독립적으로 테스트할 수 있게 분리한다.
-2. [렌더링 흐름](../architecture/rendering.md)을 보고 uPlot, 직접 Canvas, DOM·SVG 중 맞는 방식을 선택한다.
-   빈 값, 0, 음수, 동일한 값, 한 항목, 크기 변경을 어떻게 처리할지 정한다.
-3. 컴포넌트와 공개 prop 타입을 [src/index.ts](../../src/index.ts)에서 내보낸다.
-4. [플레이그라운드](../../playground/src/App.tsx)에 예제, `DemoId`, `NAV` 항목과 화면 전환 경로를 추가한다.
-   예제는 패키지의 공개 import를 사용한다.
-5. [생명주기 시나리오](../../src/__tests__/chartLifecycle.test.tsx)에 등록하고 차트 고유 동작도 검증한다.
-   [테스트 범위](testing.md), [책임표](../architecture/components.md), [README](../../README.md)를 갱신한다.
+1. Create `src/<name>/types.ts`, `<Name>Chart.tsx`, and `index.ts`. Isolate complex calculations for independent testing.
+2. Consult the [rendering lifecycle](../architecture/rendering.md) to choose uPlot, direct canvas drawing, or DOM and SVG.
+   Define how to handle missing values, zero, negatives, identical values, a single item, and resizing.
+3. Export the component and public prop types from [src/index.ts](../../src/index.ts).
+4. Add an example, a `DemoId`, a `NAV` entry, and a route to the [playground](../../playground/src/App.tsx).
+   Use the package's public imports in the example.
+5. Register the chart in the [lifecycle scenarios](../../src/__tests__/chartLifecycle.test.tsx) and verify chart-specific behavior.
+   Update [test coverage](testing.md), the [responsibility tables](../architecture/components.md), and the [README](../../README.md).

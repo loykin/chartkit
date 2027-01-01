@@ -1,32 +1,32 @@
-# 기능 개발과 버그 수정
+# Developing features and fixing bugs
 
-[문서 색인](../README.md) · [책임표](../architecture/components.md) · [리뷰](review.md)
+[Documentation index](../README.md) · [Component responsibilities](../architecture/components.md) · [Review](review.md)
 
-## 작업 시작
+## Getting started
 
-1. 사용자가 무엇을 입력하고 어떤 결과를 기대하는지 한 문장으로 쓴다. 기존 기본 동작도 확인한다.
-2. [공통 계약](../reference/contracts.md)과 [실패 이력](../failures/README.md)을 확인한다.
-   이슈에 적힌 구현 제안과 실제 요구를 구별한다.
-3. 공개 props에서 원본 데이터, 좌표 변환, 그리기, 이벤트 반환까지 따라간다.
-   값을 결정하는 모듈과 이를 사용하는 다른 차트를 찾는다.
-4. 이미 같은 값을 계산하거나 같은 상태를 기록하는 곳이 있으면 그 경로를 먼저 검토한다.
-   새 옵션·분기·공통 모듈을 추가할 때는 왜 기존 경로로 처리할 수 없는지 설명한다.
+1. Describe the user's input and expected result in one sentence. Check the current default behavior.
+2. Read the [shared contracts](../reference/contracts.md) and [failure history](../failures/README.md).
+   Distinguish the actual requirement from any implementation suggested in the issue.
+3. Trace the public props through source data, coordinate conversion, drawing, and event payloads.
+   Identify the module that determines the value and the other charts that use it.
+4. Check existing paths that compute the same value or store the same state.
+   When adding an option, branch, or shared module, explain why the existing path cannot handle the case.
 
-## 버그 수정
+## Fixing bugs
 
-1. 실제 실패 조건을 자동 테스트로 옮긴다. 테스트를 먼저 실행하고 실패 원인이 제품 동작인지 확인한다.
-   예를 들어 Canvas 모의 객체에 메서드가 빠진 경우는 테스트 환경에서 고친다.
-2. 잘못된 값을 처음 결정한 위치를 수정한다. 높이 전환 문제라면 일곱 차트의 개별 높이 설정에 앞서
-   [공통 생성 경로](../architecture/rendering.md)를 본다.
-3. 같은 테스트가 통과하는지 확인하고, 영향을 받는 다른 차트에 같은 조건을 적용한다.
-   정상 경로와 옵션을 껐다가 다시 켜는 경로도 검증한다.
-4. [기록 절차](../failures/README.md#record)대로 재현 조건, 원인, 수정 코드, 테스트를 연결한다.
-   문제가 해결된 뒤에도 회귀 테스트를 유지한다.
+1. Turn the actual failure into an automated test. Run it first and confirm that product behavior causes the failure.
+   For example, fix a missing canvas mock method in the test environment.
+2. Fix the first place that produces the wrong value. For a height transition issue, inspect the
+   [shared creation path](../architecture/rendering.md) before changing height settings in seven individual charts.
+3. Confirm that the same test passes and apply the same conditions to other affected charts.
+   Verify normal behavior and the sequence of disabling and re-enabling the option.
+4. Follow the [reporting procedure](../failures/README.md#record) to link the reproduction steps, cause, fix, and test.
+   Keep the regression test after resolving the issue.
 
-## 구현 규칙
+## Implementation rules
 
-- 코드, 식별자, prop 이름, 주석은 영어로 쓴다. 이유가 코드에서 드러나지 않을 때만 주석을 쓴다.
-- 객체 형태에는 `interface`, 유니온과 별칭에는 `type`을 쓴다.
-- 각 차트의 타입, 컴포넌트, 유틸리티는 해당 폴더에서 관리한다. 공통 props는 `BaseChartProps`를 재사용한다.
-- 공개 변경은 [차트 개발 절차](chart.md)를 따른다. 코드와 문서를 같은 변경에서 검증한다.
-- 완료 전 [테스트](testing.md#checks)와 [리뷰](review.md)를 수행한다. 별도 요청이 없는 설계 초안은 영구 문서에 추가하지 않는다.
+- Write code, identifiers, prop names, and comments in English. Comment only when the reason is unclear from the code.
+- Use `interface` for object shapes and `type` for unions and aliases.
+- Keep each chart's types, components, and utilities in its directory. Reuse `BaseChartProps` for shared props.
+- Follow the [chart development workflow](chart.md) for public changes. Verify code and documentation together.
+- Complete [testing](testing.md#checks) and [review](review.md) before finishing. Add design drafts to permanent documentation only when requested.

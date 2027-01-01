@@ -1,23 +1,24 @@
-# 설계 결정 기록
+# Design decision records
 
-[문서 색인](../README.md) · [현재 구조](../architecture/overview.md)
+[Documentation index](../README.md) · [Current architecture](../architecture/overview.md)
 
-앞으로 여러 변경을 제약할 선택을 할 때 대안과 채택 이유를 남긴다.
-일반적인 결함과 재현 조건은 [실패 이력](../failures/README.md)에 기록한다.
+Record the alternatives and rationale for choices that will constrain future changes.
+Document routine defects and reproduction steps in the [failure history](../failures/README.md).
 
-## 목록
+## Index
 
-| 번호 | 결정 | 상태 |
+| Number | Decision | Status |
 | --- | --- | --- |
-| [0001](0001-bar-geometry.md) | 막대 그리기와 포인터 판정의 구간·배치 계산 공유 | 채택 |
+| [0001](0001-bar-geometry.md) | Share bar segments and layout calculations between drawing and hit testing | Accepted |
 
-## 작성 방법
+## Writing a record
 
-`NNNN-short-name.md` 파일을 만들고 이 목록에 연결한다. 채택된 판단이 바뀌면 새 번호의 결정에
-이전 기록을 연결하고 이전 항목에는 대체 문서 링크를 남긴다. 현재 동작은 계약과 책임표에 반영한다.
+Create `NNNN-short-name.md` and link it here. When replacing an accepted decision, assign a new number,
+link back to the original, and add a link to the replacement in the old record.
+Update the contracts and responsibility tables to reflect current behavior.
 
-1. **상태와 근거** — 제안·채택·대체 여부와 관련 변경
-2. **문제** — 관찰된 제약과 영향을 받는 사용자
-3. **대안과 결정** — 같은 기준으로 비교한 선택지와 채택 근거
-4. **결과** — 얻는 효과, 비용, 재검토 조건
-5. **검증** — 구현 위치와 결정이 지켜지는지 확인하는 테스트
+1. **Status and evidence** — proposed, accepted, or superseded, with related changes
+2. **Problem** — observed constraints and affected users
+3. **Alternatives and decision** — options compared against the same criteria and reasons for the choice
+4. **Consequences** — benefits, costs, and conditions for reconsideration
+5. **Verification** — implementation locations and tests that enforce the decision
