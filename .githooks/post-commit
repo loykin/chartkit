@@ -1,0 +1,2 @@
+#!/bin/sh
+rm -f .working/commit-checklist.md .working/verification.json
